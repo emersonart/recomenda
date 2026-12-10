@@ -3,10 +3,16 @@
 use App\Http\Controllers\AttendantController;
 use App\Http\Controllers\CollectorController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KioskController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? to_route('dashboard') : to_route('login'))->name('home');
+
+Route::get('t/{collector:token}', [KioskController::class, 'show'])->name('kiosk.show');
+Route::post('t/{collector:token}/respostas', [KioskController::class, 'store'])
+    ->middleware('throttle:60,1')
+    ->name('kiosk.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
