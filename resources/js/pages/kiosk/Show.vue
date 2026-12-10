@@ -49,6 +49,11 @@ const form = useForm<{
 });
 
 const scores = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const isLocked = computed(
+    () =>
+        props.collector.attendant_mode === 'code' &&
+        shiftAttendant.value === null,
+);
 const shouldAskAttendant = computed(
     () =>
         props.collector.attendant_mode === 'ask' && props.attendants.length > 0,
@@ -151,14 +156,19 @@ function linkShiftAttendant(): void {
     }
 
     shiftAttendant.value = match;
+    shiftCodeInput.value = '';
+    shiftCodeError.value = '';
     sessionStorage.setItem(storageKey.value, String(match.id));
     shiftDialogOpen.value = false;
 }
 
 function clearShiftAttendant(): void {
     shiftAttendant.value = null;
+    shiftCodeInput.value = '';
+    shiftCodeError.value = '';
     sessionStorage.removeItem(storageKey.value);
     shiftDialogOpen.value = false;
+    resetSurvey();
 }
 
 function scoreToneClass(value: number): string {
@@ -261,18 +271,17 @@ onUnmounted(() => {
 
             <div class="flex items-center gap-2">
                 <button
-                    v-if="collector.attendant_mode === 'code'"
+                    v-if="collector.attendant_mode === 'code' && shiftAttendant"
                     type="button"
                     @click="openShiftDialog"
                     class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                     <UserCheck class="size-3.5" />
-                    <span v-if="shiftAttendant">
+                    <span>
                         Atendente: {{ shiftAttendant.name }} ({{
                             shiftAttendant.code
                         }}) · Trocar
                     </span>
-                    <span v-else>Vincular atendente</span>
                 </button>
 
                 <button
@@ -289,7 +298,53 @@ onUnmounted(() => {
 
         <main class="flex flex-1 items-center justify-center px-6 py-8">
             <section
-                v-if="step === 'score'"
+                v-if="isLocked"
+                class="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-xs sm:p-8"
+            >
+                <div
+                    class="mx-auto flex size-12 items-center justify-center rounded-full text-white"
+                    :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+                >
+                    <UserCheck class="size-6" />
+                </div>
+
+                <h1 class="mt-4 text-xl font-semibold tracking-tight">
+                    Totem aguardando atendente
+                </h1>
+                <p class="mt-1.5 text-sm text-muted-foreground">
+                    Informe seu código curto para liberar as avaliações.
+                </p>
+
+                <form
+                    @submit.prevent="linkShiftAttendant"
+                    class="mt-6 space-y-3"
+                >
+                    <input
+                        v-model="shiftCodeInput"
+                        type="text"
+                        placeholder="Ex.: JUL"
+                        autofocus
+                        class="h-11 w-full rounded-xl border border-border bg-background px-4 text-center font-mono text-base uppercase focus:ring-2 focus:ring-ring focus:outline-none"
+                    />
+                    <p
+                        v-if="shiftCodeError"
+                        class="text-xs font-medium text-rose-600"
+                    >
+                        {{ shiftCodeError }}
+                    </p>
+
+                    <button
+                        type="submit"
+                        class="h-11 w-full rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                        :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+                    >
+                        Iniciar turno
+                    </button>
+                </form>
+            </section>
+
+            <section
+                v-else-if="step === 'score'"
                 class="w-full max-w-4xl text-center"
             >
                 <h1 class="text-2xl font-semibold tracking-tight sm:text-4xl">
