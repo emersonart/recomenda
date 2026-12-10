@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\CollectorType;
+use App\Http\Requests\StoreCollectorRequest;
+use App\Http\Requests\UpdateCollectorRequest;
+use App\Models\Collector;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+class CollectorController extends Controller
+{
+    public function index(Request $request): InertiaResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        /** @var Organization $organization */
+        $organization = $user->organization;
+
+        $collectors = $organization->collectors()
+            ->withCount('responses')
+            ->latest()
+            ->get()
+            ->map(fn (Collector $collector): array => [
+                'id' => $collector->id,
+                'name' => $collector->name,
+                'type' => $collector->type->value,
+                'question' => $collector->question,
+                'color' => $collector->color,
+                'token' => $collector->token,
+                'kiosk_url' => url("/t/{$collector->token}"),
+                'active' => $collector->active,
+                'responses_count' => $collector->responses_count,
+            ]);
+
+        return Inertia::render('collectors/Index', [
+            'collectors' => $collectors,
+        ]);
+    }
+
+    public function store(StoreCollectorRequest $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        /** @var Organization $organization */
+        $organization = $user->organization;
+
+        $organization->collectors()->create([
+            ...$request->validated(),
+            'type' => CollectorType::Kiosk,
+            'active' => true,
+        ]);
+
+        return to_route('collectors.index')->with('toast', [
+            'type' => 'success',
+            'message' => 'Coletor criado com sucesso.',
+        ]);
+    }
+
+    public function update(UpdateCollectorRequest $request, Collector $collector): RedirectResponse
+    {
+        $this->ensureBelongsToOrganization($request, $collector);
+
+        $collector->update($request->validated());
+
+        return to_route('collectors.index')->with('toast', [
+            'type' => 'success',
+            'message' => 'Coletor atualizado.',
+        ]);
+    }
+
+    public function regenerateToken(Request $request, Collector $collector): RedirectResponse
+    {
+        $this->ensureBelongsToOrganization($request, $collector);
+
+        $collector->update([
+            'token' => Str::random(32),
+        ]);
+
+        return to_route('collectors.index')->with('toast', [
+            'type' => 'success',
+            'message' => 'Novo link do totem gerado.',
+        ]);
+    }
+
+    private function ensureBelongsToOrganization(Request $request, Collector $collector): void
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($collector->organization_id !== $user->organization_id) {
+            abort(404);
+        }
+    }
+}

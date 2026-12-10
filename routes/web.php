@@ -1,12 +1,21 @@
 <?php
 
+use App\Http\Controllers\CollectorController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? to_route('dashboard') : to_route('login'))->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::middleware(EnsureUserIsAdmin::class)->group(function () {
+        Route::get('collectors', [CollectorController::class, 'index'])->name('collectors.index');
+        Route::post('collectors', [CollectorController::class, 'store'])->name('collectors.store');
+        Route::patch('collectors/{collector}', [CollectorController::class, 'update'])->name('collectors.update');
+        Route::post('collectors/{collector}/token', [CollectorController::class, 'regenerateToken'])->name('collectors.token');
+    });
 });
 
 require __DIR__.'/settings.php';
