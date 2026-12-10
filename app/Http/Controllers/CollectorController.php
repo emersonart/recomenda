@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CollectorType;
+use App\Enums\UserRole;
 use App\Http\Requests\StoreCollectorRequest;
 use App\Http\Requests\UpdateCollectorRequest;
 use App\Models\Collector;
@@ -25,6 +26,7 @@ class CollectorController extends Controller
         $organization = $user->organization;
 
         $collectors = $organization->collectors()
+            ->with('fixedAttendant:id,name,code')
             ->withCount('responses')
             ->latest()
             ->get()
@@ -34,14 +36,24 @@ class CollectorController extends Controller
                 'type' => $collector->type->value,
                 'question' => $collector->question,
                 'color' => $collector->color,
+                'attendant_mode' => $collector->attendant_mode->value,
+                'fixed_attendant_id' => $collector->fixed_attendant_id,
+                'fixed_attendant_name' => $collector->fixedAttendant?->name,
                 'token' => $collector->token,
                 'kiosk_url' => url("/t/{$collector->token}"),
                 'active' => $collector->active,
                 'responses_count' => $collector->responses_count,
             ]);
 
+        $attendants = $organization->users()
+            ->where('role', UserRole::Attendant)
+            ->where('active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+
         return Inertia::render('collectors/Index', [
             'collectors' => $collectors,
+            'attendants' => $attendants,
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AttendantMode;
 use App\Enums\CollectorType;
 use Database\Factories\CollectorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,12 +20,24 @@ use Illuminate\Support\Str;
  * @property CollectorType $type
  * @property string $question
  * @property string $color
+ * @property AttendantMode $attendant_mode
+ * @property int|null $fixed_attendant_id
  * @property string $token
  * @property bool $active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['organization_id', 'name', 'type', 'question', 'color', 'token', 'active'])]
+#[Fillable([
+    'organization_id',
+    'name',
+    'type',
+    'question',
+    'color',
+    'attendant_mode',
+    'fixed_attendant_id',
+    'token',
+    'active',
+])]
 class Collector extends Model
 {
     /** @use HasFactory<CollectorFactory> */
@@ -48,6 +61,14 @@ class Collector extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function fixedAttendant(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'fixed_attendant_id');
+    }
+
+    /**
      * @return HasMany<Response, $this>
      */
     public function responses(): HasMany
@@ -62,6 +83,7 @@ class Collector extends Model
     {
         return [
             'type' => CollectorType::class,
+            'attendant_mode' => AttendantMode::class,
             'active' => 'boolean',
         ];
     }

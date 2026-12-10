@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AttendantMode;
 use App\Enums\CollectorType;
 use App\Models\Collector;
 use App\Models\Organization;
@@ -93,4 +94,49 @@ test('kiosk rejects out-of-range score, inactive attendant, and foreign attendan
         'score' => 9,
         'attendant_id' => $foreignAttendant->id,
     ])->assertSessionHasErrors('attendant_id');
+});
+
+test('kiosk enforces collector attendant mode for none, fixed and code', function () {
+    $organization = Organization::factory()->create();
+    $juliana = User::factory()->for($organization)->attendant('JUL')->create();
+    $marcos = User::factory()->for($organization)->attendant('MAR')->create();
+
+    $noneCollector = Collector::factory()->for($organization)->create([
+        'attendant_mode' => AttendantMode::None,
+    ]);
+
+    $fixedCollector = Collector::factory()->for($organization)->create([
+        'attendant_mode' => AttendantMode::Fixed,
+        'fixed_attendant_id' => $juliana->id,
+    ]);
+
+    $codeCollector = Collector::factory()->for($organization)->create([
+        'attendant_mode' => AttendantMode::Code,
+    ]);
+
+    $this->get(route('kiosk.show', $noneCollector))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('collector.attendant_mode', 'none')
+            ->has('attendants', 0)
+        );
+
+    $this->post(route('kiosk.store', $noneCollector), [
+        'score' => 9,
+        'attendant_id' => $juliana->id,
+    ])->assertRedirect();
+
+    $this->post(route('kiosk.store', $fixedCollector), [
+        'score' => 10,
+        'attendant_id' => $marcos->id,
+    ])->assertRedirect();
+
+    $this->post(route('kiosk.store', $codeCollector), [
+        'score' => 8,
+        'attendant_id' => $marcos->id,
+    ])->assertRedirect();
+
+    expect($noneCollector->responses()->first()?->attendant_id)->toBeNull()
+        ->and($fixedCollector->responses()->first()?->attendant_id)->toBe($juliana->id)
+        ->and($codeCollector->responses()->first()?->attendant_id)->toBe($marcos->id);
 });
