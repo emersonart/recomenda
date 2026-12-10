@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendantController;
 use App\Http\Controllers\CollectorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -15,6 +16,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('collectors', [CollectorController::class, 'store'])->name('collectors.store');
         Route::patch('collectors/{collector}', [CollectorController::class, 'update'])->name('collectors.update');
         Route::post('collectors/{collector}/token', [CollectorController::class, 'regenerateToken'])->name('collectors.token');
+
+        Route::get('attendants', [AttendantController::class, 'index'])->name('attendants.index');
+        Route::post('attendants', [AttendantController::class, 'store'])->name('attendants.store');
+        Route::patch('attendants/{attendant}', [AttendantController::class, 'update'])->name('attendants.update');
     });
 });
 

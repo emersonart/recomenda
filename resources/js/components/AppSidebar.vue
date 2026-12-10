@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { LayoutGrid, MonitorSmartphone } from '@lucide/vue';
+import { LayoutGrid, MonitorSmartphone, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -15,6 +15,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as attendantsIndex } from '@/routes/attendants';
 import { index as collectorsIndex } from '@/routes/collectors';
 import type { NavItem } from '@/types';
 
@@ -31,11 +32,18 @@ const mainNavItems = computed<NavItem[]>(() => {
     ];
 
     if (isAdmin.value) {
-        items.push({
-            title: 'Coletores',
-            href: collectorsIndex(),
-            icon: MonitorSmartphone,
-        });
+        items.push(
+            {
+                title: 'Coletores',
+                href: collectorsIndex(),
+                icon: MonitorSmartphone,
+            },
+            {
+                title: 'Atendentes',
+                href: attendantsIndex(),
+                icon: Users,
+            },
+        );
     }
 
     return items;
