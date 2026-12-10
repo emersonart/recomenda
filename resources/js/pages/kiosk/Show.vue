@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { Check, Maximize2, Minimize2 } from '@lucide/vue';
+import { Check, Maximize2, Minimize2, UserCheck } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { store as kioskStore } from '@/routes/kiosk';
 
 type Step = 'score' | 'attendant' | 'comment' | 'thanks';
+type AttendantMode = 'none' | 'ask' | 'code' | 'fixed';
 
 type Attendant = {
     id: number;
@@ -18,6 +19,8 @@ const props = defineProps<{
         name: string;
         question: string;
         color: string;
+        attendant_mode: AttendantMode;
+        fixed_attendant: Attendant | null;
         token: string;
         organization_name: string;
     };
@@ -26,6 +29,11 @@ const props = defineProps<{
 
 const step = ref<Step>('score');
 const isFullscreen = ref(false);
+const shiftDialogOpen = ref(false);
+const shiftCodeInput = ref('');
+const shiftCodeError = ref('');
+const shiftAttendant = ref<Attendant | null>(null);
+
 let idleTimer: number | null = null;
 let resetTimer: number | null = null;
 let wakeLock: WakeLockSentinel | null = null;
@@ -41,7 +49,13 @@ const form = useForm<{
 });
 
 const scores = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const hasAttendants = computed(() => props.attendants.length > 0);
+const shouldAskAttendant = computed(
+    () =>
+        props.collector.attendant_mode === 'ask' && props.attendants.length > 0,
+);
+const storageKey = computed(
+    () => `recomenda:kiosk:${props.collector.token}:attendant`,
+);
 
 function clearTimers(): void {
     if (idleTimer !== null) {
@@ -75,7 +89,7 @@ function scheduleIdleReset(): void {
 
 function selectScore(value: number): void {
     form.score = value;
-    step.value = hasAttendants.value ? 'attendant' : 'comment';
+    step.value = shouldAskAttendant.value ? 'attendant' : 'comment';
 }
 
 function selectAttendant(attendantId: number | null): void {
@@ -85,7 +99,7 @@ function selectAttendant(attendantId: number | null): void {
 
 function goBack(): void {
     if (step.value === 'comment') {
-        step.value = hasAttendants.value ? 'attendant' : 'score';
+        step.value = shouldAskAttendant.value ? 'attendant' : 'score';
         return;
     }
 
@@ -99,6 +113,10 @@ function submit(): void {
         return;
     }
 
+    if (props.collector.attendant_mode === 'code') {
+        form.attendant_id = shiftAttendant.value?.id ?? null;
+    }
+
     form.post(kioskStore(props.collector.token).url, {
         preserveScroll: true,
         onSuccess: () => {
@@ -107,6 +125,40 @@ function submit(): void {
             resetTimer = window.setTimeout(resetSurvey, 4_000);
         },
     });
+}
+
+function openShiftDialog(): void {
+    shiftCodeInput.value = '';
+    shiftCodeError.value = '';
+    shiftDialogOpen.value = true;
+}
+
+function linkShiftAttendant(): void {
+    const normalized = shiftCodeInput.value.trim().toUpperCase();
+
+    if (!normalized) {
+        shiftCodeError.value = 'Informe o código do atendente.';
+        return;
+    }
+
+    const match = props.attendants.find(
+        (item) => (item.code ?? '').toUpperCase() === normalized,
+    );
+
+    if (!match) {
+        shiftCodeError.value = 'Código não encontrado para um atendente ativo.';
+        return;
+    }
+
+    shiftAttendant.value = match;
+    sessionStorage.setItem(storageKey.value, String(match.id));
+    shiftDialogOpen.value = false;
+}
+
+function clearShiftAttendant(): void {
+    shiftAttendant.value = null;
+    sessionStorage.removeItem(storageKey.value);
+    shiftDialogOpen.value = false;
 }
 
 function scoreToneClass(value: number): string {
@@ -157,6 +209,14 @@ watch(step, () => {
 });
 
 onMounted(() => {
+    if (props.collector.attendant_mode === 'code') {
+        const storedId = Number(sessionStorage.getItem(storageKey.value));
+        if (storedId > 0) {
+            shiftAttendant.value =
+                props.attendants.find((item) => item.id === storedId) ?? null;
+        }
+    }
+
     document.addEventListener('fullscreenchange', syncFullscreenState);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     void acquireWakeLock();
@@ -189,7 +249,7 @@ onUnmounted(() => {
         />
 
         <header
-            class="flex items-center justify-between px-6 py-4 text-sm text-muted-foreground"
+            class="flex flex-wrap items-center justify-between gap-2 px-6 py-4 text-sm text-muted-foreground"
         >
             <div class="flex items-center gap-2">
                 <span class="font-medium text-foreground">{{
@@ -199,15 +259,32 @@ onUnmounted(() => {
                 <span>{{ collector.name }}</span>
             </div>
 
-            <button
-                type="button"
-                @click="toggleFullscreen"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-                <Minimize2 v-if="isFullscreen" class="size-3.5" />
-                <Maximize2 v-else class="size-3.5" />
-                {{ isFullscreen ? 'Sair da tela cheia' : 'Tela cheia' }}
-            </button>
+            <div class="flex items-center gap-2">
+                <button
+                    v-if="collector.attendant_mode === 'code'"
+                    type="button"
+                    @click="openShiftDialog"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                    <UserCheck class="size-3.5" />
+                    <span v-if="shiftAttendant">
+                        Atendente: {{ shiftAttendant.name }} ({{
+                            shiftAttendant.code
+                        }}) · Trocar
+                    </span>
+                    <span v-else>Vincular atendente</span>
+                </button>
+
+                <button
+                    type="button"
+                    @click="toggleFullscreen"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                    <Minimize2 v-if="isFullscreen" class="size-3.5" />
+                    <Maximize2 v-else class="size-3.5" />
+                    {{ isFullscreen ? 'Sair da tela cheia' : 'Tela cheia' }}
+                </button>
+            </div>
         </header>
 
         <main class="flex flex-1 items-center justify-center px-6 py-8">
@@ -363,5 +440,73 @@ onUnmounted(() => {
                 </button>
             </section>
         </main>
+
+        <div
+            v-if="shiftDialogOpen"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            @click.self="shiftDialogOpen = false"
+        >
+            <div
+                class="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg"
+            >
+                <h2 class="text-base font-semibold">
+                    Vincular atendente ao totem
+                </h2>
+                <p class="mt-1 text-xs text-muted-foreground">
+                    Informe seu código curto para vincular as próximas
+                    avaliações ao seu atendimento.
+                </p>
+
+                <form
+                    @submit.prevent="linkShiftAttendant"
+                    class="mt-4 space-y-3"
+                >
+                    <input
+                        v-model="shiftCodeInput"
+                        type="text"
+                        placeholder="Ex.: JUL"
+                        autofocus
+                        class="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm uppercase focus:ring-2 focus:ring-ring focus:outline-none"
+                    />
+                    <p
+                        v-if="shiftCodeError"
+                        class="text-xs font-medium text-rose-600"
+                    >
+                        {{ shiftCodeError }}
+                    </p>
+
+                    <div class="flex items-center justify-between gap-2 pt-2">
+                        <button
+                            v-if="shiftAttendant"
+                            type="button"
+                            @click="clearShiftAttendant"
+                            class="text-xs font-medium text-muted-foreground hover:text-foreground"
+                        >
+                            Sair do turno
+                        </button>
+                        <span v-else />
+
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                @click="shiftDialogOpen = false"
+                                class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                class="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                                :style="{
+                                    backgroundColor: 'var(--kiosk-accent)',
+                                }"
+                            >
+                                Vincular
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Copy, Check, Plus, RefreshCw, Pencil } from '@lucide/vue';
+import { Check, Copy, Pencil, Plus, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -21,20 +21,32 @@ import {
     update as collectorsUpdate,
 } from '@/routes/collectors';
 
+type AttendantMode = 'none' | 'ask' | 'code' | 'fixed';
+
 type CollectorItem = {
     id: number;
     name: string;
     type: string;
     question: string;
     color: string;
+    attendant_mode: AttendantMode;
+    fixed_attendant_id: number | null;
+    fixed_attendant_name: string | null;
     token: string;
     kiosk_url: string;
     active: boolean;
     responses_count: number;
 };
 
+type AttendantOption = {
+    id: number;
+    name: string;
+    code: string | null;
+};
+
 defineProps<{
     collectors: CollectorItem[];
+    attendants: AttendantOption[];
 }>();
 
 defineOptions({
@@ -52,12 +64,52 @@ const dialogOpen = ref(false);
 const editingCollector = ref<CollectorItem | null>(null);
 const copiedId = ref<number | null>(null);
 
-const form = useForm({
+const form = useForm<{
+    name: string;
+    question: string;
+    color: string;
+    attendant_mode: AttendantMode;
+    fixed_attendant_id: number | null;
+    active: boolean;
+}>({
     name: '',
     question: 'De 0 a 10, o quanto você recomendaria nosso atendimento?',
     color: '#18181b',
+    attendant_mode: 'ask',
+    fixed_attendant_id: null,
     active: true,
 });
+
+const modeOptions: Array<{ value: AttendantMode; label: string }> = [
+    { value: 'ask', label: 'Perguntar ao cliente no totem' },
+    { value: 'code', label: 'Atendente informa código no totem' },
+    { value: 'fixed', label: 'Atendente fixo neste coletor' },
+    { value: 'none', label: 'Não vincular atendente' },
+];
+
+function attendantModeLabel(collector: CollectorItem): string {
+    switch (collector.attendant_mode) {
+        case 'none':
+            return 'Não pedir';
+        case 'ask':
+            return 'Perguntar no totem';
+        case 'code':
+            return 'Código no totem';
+        case 'fixed':
+            return `Fixo: ${collector.fixed_attendant_name ?? '—'}`;
+    }
+}
+
+function handleModeChange(): void {
+    if (form.attendant_mode !== 'fixed') {
+        form.fixed_attendant_id = null;
+    }
+}
+
+function handleFixedAttendantChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    form.fixed_attendant_id = target.value ? Number(target.value) : null;
+}
 
 function openCreate(): void {
     editingCollector.value = null;
@@ -71,6 +123,8 @@ function openEdit(collector: CollectorItem): void {
     form.name = collector.name;
     form.question = collector.question;
     form.color = collector.color;
+    form.attendant_mode = collector.attendant_mode;
+    form.fixed_attendant_id = collector.fixed_attendant_id;
     form.active = collector.active;
     form.clearErrors();
     dialogOpen.value = true;
@@ -147,6 +201,7 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                         >
                             <th class="px-4 py-3 font-medium">Coletor</th>
                             <th class="px-4 py-3 font-medium">Pergunta</th>
+                            <th class="px-4 py-3 font-medium">Atendente</th>
                             <th class="px-4 py-3 font-medium">Status</th>
                             <th class="px-4 py-3 text-right font-medium">
                                 Respostas
@@ -172,9 +227,12 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                                 </div>
                             </td>
                             <td
-                                class="max-w-md px-4 py-3 text-muted-foreground"
+                                class="max-w-sm px-4 py-3 text-muted-foreground"
                             >
                                 <p class="truncate">{{ collector.question }}</p>
+                            </td>
+                            <td class="px-4 py-3 text-muted-foreground">
+                                {{ attendantModeLabel(collector) }}
                             </td>
                             <td class="px-4 py-3">
                                 <span
@@ -256,7 +314,8 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                         }}
                     </DialogTitle>
                     <DialogDescription>
-                        Configure o nome, a pergunta e a cor exibida no totem.
+                        Configure o nome, a pergunta, a cor e como o atendente é
+                        vinculado no totem.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -280,6 +339,56 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                             required
                         />
                         <InputError :message="form.errors.question" />
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="collector-attendant-mode">
+                            Vinculação de atendente
+                        </Label>
+                        <select
+                            id="collector-attendant-mode"
+                            v-model="form.attendant_mode"
+                            @change="handleModeChange"
+                            class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                        >
+                            <option
+                                v-for="option in modeOptions"
+                                :key="option.value"
+                                :value="option.value"
+                            >
+                                {{ option.label }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.attendant_mode" />
+                    </div>
+
+                    <div
+                        v-if="form.attendant_mode === 'fixed'"
+                        class="grid gap-2"
+                    >
+                        <Label for="collector-fixed-attendant">
+                            Atendente fixo
+                        </Label>
+                        <select
+                            id="collector-fixed-attendant"
+                            :value="form.fixed_attendant_id ?? ''"
+                            @change="handleFixedAttendantChange"
+                            required
+                            class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                        >
+                            <option value="">Selecione um atendente</option>
+                            <option
+                                v-for="attendant in attendants"
+                                :key="attendant.id"
+                                :value="attendant.id"
+                            >
+                                {{ attendant.name }}
+                                {{
+                                    attendant.code ? `(${attendant.code})` : ''
+                                }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.fixed_attendant_id" />
                     </div>
 
                     <div class="grid gap-2">
