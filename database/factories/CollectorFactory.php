@@ -6,6 +6,7 @@ use App\Enums\CollectorType;
 use App\Models\Collector;
 use App\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Collector>
@@ -23,6 +24,7 @@ class CollectorFactory extends Factory
             'type' => CollectorType::Kiosk,
             'question' => 'De 0 a 10, o quanto você recomendaria nosso atendimento?',
             'color' => '#18181b',
+            'token' => Str::random(32),
             'active' => true,
         ];
     }
