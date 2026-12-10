@@ -1,7 +1,18 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
+import { Check, Maximize2, Minimize2 } from '@lucide/vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { store as kioskStore } from '@/routes/kiosk';
 
-defineProps<{
+type Step = 'score' | 'attendant' | 'comment' | 'thanks';
+
+type Attendant = {
+    id: number;
+    name: string;
+    code: string | null;
+};
+
+const props = defineProps<{
     collector: {
         id: number;
         name: string;
@@ -10,17 +21,347 @@ defineProps<{
         token: string;
         organization_name: string;
     };
-    attendants: Array<{
-        id: number;
-        name: string;
-        code: string | null;
-    }>;
+    attendants: Attendant[];
 }>();
+
+const step = ref<Step>('score');
+const isFullscreen = ref(false);
+let idleTimer: number | null = null;
+let resetTimer: number | null = null;
+let wakeLock: WakeLockSentinel | null = null;
+
+const form = useForm<{
+    score: number | null;
+    attendant_id: number | null;
+    comment: string;
+}>({
+    score: null,
+    attendant_id: null,
+    comment: '',
+});
+
+const scores = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const hasAttendants = computed(() => props.attendants.length > 0);
+
+function clearTimers(): void {
+    if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+    }
+
+    if (resetTimer !== null) {
+        window.clearTimeout(resetTimer);
+        resetTimer = null;
+    }
+}
+
+function resetSurvey(): void {
+    clearTimers();
+    form.reset();
+    form.clearErrors();
+    step.value = 'score';
+}
+
+function scheduleIdleReset(): void {
+    if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+    }
+
+    if (step.value === 'attendant' || step.value === 'comment') {
+        idleTimer = window.setTimeout(resetSurvey, 30_000);
+    }
+}
+
+function selectScore(value: number): void {
+    form.score = value;
+    step.value = hasAttendants.value ? 'attendant' : 'comment';
+}
+
+function selectAttendant(attendantId: number | null): void {
+    form.attendant_id = attendantId;
+    step.value = 'comment';
+}
+
+function goBack(): void {
+    if (step.value === 'comment') {
+        step.value = hasAttendants.value ? 'attendant' : 'score';
+        return;
+    }
+
+    if (step.value === 'attendant') {
+        step.value = 'score';
+    }
+}
+
+function submit(): void {
+    if (form.processing || form.score === null) {
+        return;
+    }
+
+    form.post(kioskStore(props.collector.token).url, {
+        preserveScroll: true,
+        onSuccess: () => {
+            clearTimers();
+            step.value = 'thanks';
+            resetTimer = window.setTimeout(resetSurvey, 4_000);
+        },
+    });
+}
+
+function scoreToneClass(value: number): string {
+    if (value <= 6) {
+        return 'hover:border-rose-500 hover:bg-rose-500/10 focus-visible:ring-rose-500';
+    }
+
+    if (value <= 8) {
+        return 'hover:border-amber-500 hover:bg-amber-500/10 focus-visible:ring-amber-500';
+    }
+
+    return 'hover:border-emerald-500 hover:bg-emerald-500/10 focus-visible:ring-emerald-500';
+}
+
+async function toggleFullscreen(): Promise<void> {
+    if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        return;
+    }
+
+    await document.exitFullscreen();
+}
+
+function syncFullscreenState(): void {
+    isFullscreen.value = Boolean(document.fullscreenElement);
+}
+
+async function acquireWakeLock(): Promise<void> {
+    if (!('wakeLock' in navigator)) {
+        return;
+    }
+
+    try {
+        wakeLock = await navigator.wakeLock.request('screen');
+    } catch {
+        // Alguns navegadores bloqueiam wakeLock sem interação prévia ou em abas ocultas.
+    }
+}
+
+function handleVisibilityChange(): void {
+    if (document.visibilityState === 'visible') {
+        void acquireWakeLock();
+    }
+}
+
+watch(step, () => {
+    scheduleIdleReset();
+});
+
+onMounted(() => {
+    document.addEventListener('fullscreenchange', syncFullscreenState);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    void acquireWakeLock();
+});
+
+onUnmounted(() => {
+    clearTimers();
+    document.removeEventListener('fullscreenchange', syncFullscreenState);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+
+    if (wakeLock) {
+        void wakeLock.release();
+        wakeLock = null;
+    }
+});
 </script>
 
 <template>
-    <Head :title="collector.organization_name" />
-    <main class="flex min-h-screen items-center justify-center p-6">
-        <p class="text-lg font-medium">{{ collector.question }}</p>
-    </main>
+    <Head :title="`${collector.organization_name} — Avaliação`" />
+
+    <div
+        class="flex min-h-screen flex-col bg-background text-foreground select-none"
+        :style="{ '--kiosk-accent': collector.color }"
+        @pointerdown="scheduleIdleReset"
+        @keydown="scheduleIdleReset"
+    >
+        <div
+            class="h-1.5 w-full"
+            :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+        />
+
+        <header
+            class="flex items-center justify-between px-6 py-4 text-sm text-muted-foreground"
+        >
+            <div class="flex items-center gap-2">
+                <span class="font-medium text-foreground">{{
+                    collector.organization_name
+                }}</span>
+                <span>·</span>
+                <span>{{ collector.name }}</span>
+            </div>
+
+            <button
+                type="button"
+                @click="toggleFullscreen"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+                <Minimize2 v-if="isFullscreen" class="size-3.5" />
+                <Maximize2 v-else class="size-3.5" />
+                {{ isFullscreen ? 'Sair da tela cheia' : 'Tela cheia' }}
+            </button>
+        </header>
+
+        <main class="flex flex-1 items-center justify-center px-6 py-8">
+            <section
+                v-if="step === 'score'"
+                class="w-full max-w-4xl text-center"
+            >
+                <h1 class="text-2xl font-semibold tracking-tight sm:text-4xl">
+                    {{ collector.question }}
+                </h1>
+
+                <div
+                    class="mt-10 grid grid-cols-6 gap-2.5 sm:grid-cols-11 sm:gap-3"
+                >
+                    <button
+                        v-for="value in scores"
+                        :key="value"
+                        type="button"
+                        @click="selectScore(value)"
+                        :class="[
+                            'flex aspect-square items-center justify-center rounded-xl border border-border bg-card text-xl font-semibold tabular-nums shadow-xs transition-all active:scale-95 sm:text-2xl',
+                            scoreToneClass(value),
+                        ]"
+                    >
+                        {{ value }}
+                    </button>
+                </div>
+
+                <div
+                    class="mt-3 flex justify-between text-xs font-medium text-muted-foreground sm:text-sm"
+                >
+                    <span>0 — Nada provável</span>
+                    <span>10 — Muito provável</span>
+                </div>
+            </section>
+
+            <section
+                v-else-if="step === 'attendant'"
+                class="w-full max-w-2xl text-center"
+            >
+                <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
+                    Quem te atendeu?
+                </h1>
+
+                <div class="mt-8 grid gap-3 sm:grid-cols-2">
+                    <button
+                        v-for="attendant in attendants"
+                        :key="attendant.id"
+                        type="button"
+                        @click="selectAttendant(attendant.id)"
+                        class="flex items-center justify-between rounded-xl border border-border bg-card px-5 py-4 text-left transition-colors hover:border-foreground/40 hover:bg-muted/50 active:scale-[0.99]"
+                    >
+                        <span class="text-base font-medium">{{
+                            attendant.name
+                        }}</span>
+                        <span
+                            v-if="attendant.code"
+                            class="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground"
+                        >
+                            {{ attendant.code }}
+                        </span>
+                    </button>
+                </div>
+
+                <div class="mt-6 flex items-center justify-center gap-3">
+                    <button
+                        type="button"
+                        @click="goBack"
+                        class="rounded-xl border border-border px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                        Voltar
+                    </button>
+                    <button
+                        type="button"
+                        @click="selectAttendant(null)"
+                        class="rounded-xl border border-border bg-muted/40 px-5 py-3 text-sm font-medium hover:bg-muted"
+                    >
+                        Prefiro não informar
+                    </button>
+                </div>
+            </section>
+
+            <section v-else-if="step === 'comment'" class="w-full max-w-xl">
+                <h1
+                    class="text-center text-2xl font-semibold tracking-tight sm:text-3xl"
+                >
+                    Quer deixar algum comentário?
+                </h1>
+                <p class="mt-2 text-center text-sm text-muted-foreground">
+                    Opcional · Nota selecionada:
+                    <span class="font-semibold text-foreground tabular-nums">{{
+                        form.score
+                    }}</span>
+                </p>
+
+                <form @submit.prevent="submit" class="mt-6 space-y-4">
+                    <textarea
+                        v-model="form.comment"
+                        rows="4"
+                        maxlength="1000"
+                        placeholder="Conte rapidamente como foi sua experiência..."
+                        class="w-full rounded-xl border border-border bg-card p-4 text-base text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                    />
+
+                    <div class="flex items-center justify-between gap-3">
+                        <button
+                            type="button"
+                            @click="goBack"
+                            class="rounded-xl border border-border px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                        >
+                            Voltar
+                        </button>
+
+                        <button
+                            type="submit"
+                            :disabled="form.processing"
+                            class="rounded-xl px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                            :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+                        >
+                            {{
+                                form.processing
+                                    ? 'Enviando...'
+                                    : 'Enviar avaliação'
+                            }}
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section v-else class="w-full max-w-md text-center">
+                <div
+                    class="mx-auto flex size-16 items-center justify-center rounded-full text-white"
+                    :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+                >
+                    <Check class="size-8" />
+                </div>
+
+                <h1
+                    class="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl"
+                >
+                    Obrigado pela sua avaliação!
+                </h1>
+                <p class="mt-2 text-sm text-muted-foreground">
+                    A tela voltará ao início em instantes.
+                </p>
+
+                <button
+                    type="button"
+                    @click="resetSurvey"
+                    class="mt-8 rounded-xl border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted"
+                >
+                    Nova avaliação
+                </button>
+            </section>
+        </main>
+    </div>
 </template>
