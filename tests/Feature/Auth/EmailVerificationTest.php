@@ -19,6 +19,7 @@ class EmailVerificationTest extends TestCase
         parent::setUp();
 
         $this->skipUnlessFortifyHas(Features::emailVerification());
+        config()->set('auth.require_email_verification', true);
     }
 
     public function test_email_verification_screen_can_be_rendered()
@@ -124,5 +125,16 @@ class EmailVerificationTest extends TestCase
 
         Event::assertNotDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_unverified_user_can_access_dashboard_when_verification_is_disabled(): void
+    {
+        config()->set('auth.require_email_verification', false);
+
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk();
     }
 }

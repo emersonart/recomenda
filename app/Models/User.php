@@ -47,4 +47,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
+
+    public function hasVerifiedEmail(): bool
+    {
+        if (! config('auth.require_email_verification')) {
+            return true;
+        }
+
+        return parent::hasVerifiedEmail();
+    }
 }
