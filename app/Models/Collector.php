@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\CollectorType;
+use Database\Factories\CollectorFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * @property int $id
+ * @property int $organization_id
+ * @property string $name
+ * @property CollectorType $type
+ * @property string $question
+ * @property string $color
+ * @property string $token
+ * @property bool $active
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['organization_id', 'name', 'type', 'question', 'color', 'token', 'active'])]
+class Collector extends Model
+{
+    /** @use HasFactory<CollectorFactory> */
+    use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Collector $collector): void {
+            if (empty($collector->token)) {
+                $collector->token = Str::random(32);
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<Organization, $this>
+     */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => CollectorType::class,
+            'active' => 'boolean',
+        ];
+    }
+}

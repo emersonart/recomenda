@@ -28,4 +28,12 @@ class Organization extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /**
+     * @return HasMany<Collector, $this>
+     */
+    public function collectors(): HasMany
+    {
+        return $this->hasMany(Collector::class);
+    }
 }
