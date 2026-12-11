@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
+import { Download } from '@lucide/vue';
 import { computed } from 'vue';
 import NpsSeriesChart, {
     type SeriesPoint,
 } from '@/components/NpsSeriesChart.vue';
 import { dashboard } from '@/routes';
+import { exportMethod as responsesExport } from '@/routes/responses';
 
 type Summary = {
     score: number | null;
@@ -112,6 +114,21 @@ function handleCollectorChange(event: Event): void {
     const value = target.value ? Number(target.value) : null;
     applyFilters({ collector: value });
 }
+
+const exportUrl = computed(
+    () =>
+        responsesExport({
+            query: {
+                period: props.filters.period,
+                ...(props.filters.collector
+                    ? { collector: props.filters.collector }
+                    : {}),
+                ...(props.filters.detractors_only
+                    ? { detractors_only: 1 }
+                    : {}),
+            },
+        }).url,
+);
 
 const scoreTone = computed(() => {
     const score = props.summary.score;
@@ -251,6 +268,14 @@ function formatDate(iso: string | null): string {
                         {{ collector.name }}
                     </option>
                 </select>
+
+                <a
+                    :href="exportUrl"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                    <Download class="size-3.5" />
+                    Exportar CSV
+                </a>
             </div>
         </div>
 

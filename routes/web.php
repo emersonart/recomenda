@@ -5,6 +5,7 @@ use App\Http\Controllers\CollectorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\LinkCollectorController;
+use App\Http\Controllers\ResponseExportController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,7 @@ Route::post('c/{collector:token}/respostas', [LinkCollectorController::class, 's
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('responses/export', ResponseExportController::class)->name('responses.export');
 
     Route::middleware(EnsureUserIsAdmin::class)->group(function () {
         Route::get('collectors', [CollectorController::class, 'index'])->name('collectors.index');
