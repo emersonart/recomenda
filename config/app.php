@@ -123,4 +123,9 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'theme' => [
+        'primary' => env('RECOMENDA_PRIMARY_COLOR', '#2563EB'),
+        'secondary' => env('RECOMENDA_SECONDARY_COLOR', '#0D9488'),
+    ],
+
 ];

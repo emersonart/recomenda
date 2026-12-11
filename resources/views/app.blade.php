@@ -1,5 +1,11 @@
+@php
+    $primaryColor = (string) config('app.theme.primary', '#2563EB');
+    $secondaryColor = (string) config('app.theme.secondary', '#0D9488');
+    $primaryColor = preg_match('/^#[0-9a-fA-F]{6}$/', $primaryColor) ? $primaryColor : '#2563EB';
+    $secondaryColor = preg_match('/^#[0-9a-fA-F]{6}$/', $secondaryColor) ? $secondaryColor : '#0D9488';
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"  @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark']) style="--brand-primary: {{ $primaryColor }}; --brand-secondary: {{ $secondaryColor }};">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,11 +28,11 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #F4F6F9;
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #11131B;
             }
         </style>
 
@@ -34,13 +40,13 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#18181b">
+        <meta name="theme-color" content="{{ $primaryColor }}">
 
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ config('app.name', 'Recomenda') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
