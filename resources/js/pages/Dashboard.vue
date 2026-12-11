@@ -138,14 +138,32 @@ const scoreTone = computed(() => {
     }
 
     if (score >= 50) {
-        return 'text-emerald-600 dark:text-emerald-400';
+        return 'text-[#006A61] dark:text-[#6BD8CB]';
     }
 
     if (score >= 0) {
-        return 'text-amber-600 dark:text-amber-400';
+        return 'text-[#9A4D00] dark:text-[#FFB77C]';
     }
 
-    return 'text-rose-600 dark:text-rose-400';
+    return 'text-[#BA1A1A] dark:text-[#FFB4AB]';
+});
+
+const zoneBadgeClass = computed(() => {
+    const score = props.summary.score;
+
+    if (score === null) {
+        return 'bg-muted text-muted-foreground';
+    }
+
+    if (score >= 50) {
+        return 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]';
+    }
+
+    if (score >= 0) {
+        return 'bg-amber-500/15 text-[#9A4D00] dark:text-[#FFB77C]';
+    }
+
+    return 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/40 dark:text-[#FFB4AB]';
 });
 
 const scoreZoneLabel = computed(() => {
@@ -176,26 +194,26 @@ function npsBadgeClass(score: number | null): string {
     }
 
     if (score >= 50) {
-        return 'text-emerald-600 dark:text-emerald-400';
+        return 'text-[#006A61] dark:text-[#6BD8CB]';
     }
 
     if (score >= 0) {
-        return 'text-amber-600 dark:text-amber-400';
+        return 'text-[#9A4D00] dark:text-[#FFB77C]';
     }
 
-    return 'text-rose-600 dark:text-rose-400';
+    return 'text-[#BA1A1A] dark:text-[#FFB4AB]';
 }
 
 function responseScoreBadgeClass(score: number): string {
     if (score >= 9) {
-        return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        return 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]';
     }
 
     if (score >= 7) {
-        return 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        return 'bg-amber-500/15 text-[#9A4D00] dark:text-[#FFB77C]';
     }
 
-    return 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
+    return 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/40 dark:text-[#FFB4AB]';
 }
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -215,17 +233,19 @@ function formatDate(iso: string | null): string {
 <template>
     <Head title="Painel" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
+    >
         <div
             class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
-            <div class="flex items-center gap-3">
-                <h1 class="text-xl font-semibold tracking-tight">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-2xl font-bold tracking-tight">
                     {{ organization.name }}
                 </h1>
                 <span
                     v-if="!isAdmin"
-                    class="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                    class="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
                 >
                     Visão do atendente
                 </span>
@@ -233,7 +253,7 @@ function formatDate(iso: string | null): string {
 
             <div class="flex flex-wrap items-center gap-2">
                 <div
-                    class="inline-flex rounded-lg border border-border bg-muted/40 p-0.5"
+                    class="inline-flex rounded-md border border-border bg-card p-0.5"
                     role="group"
                     aria-label="Período"
                 >
@@ -243,9 +263,9 @@ function formatDate(iso: string | null): string {
                         type="button"
                         @click="applyFilters({ period: option.value })"
                         :class="[
-                            'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                            'rounded px-3 py-1.5 text-xs font-medium transition-colors',
                             filters.period === option.value
-                                ? 'bg-background text-foreground shadow-xs'
+                                ? 'bg-primary text-primary-foreground'
                                 : 'text-muted-foreground hover:text-foreground',
                         ]"
                     >
@@ -257,7 +277,7 @@ function formatDate(iso: string | null): string {
                     :value="filters.collector ?? ''"
                     @change="handleCollectorChange"
                     aria-label="Filtrar por coletor"
-                    class="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                    class="h-8 rounded-md border border-border bg-card px-2.5 text-xs text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
                 >
                     <option value="">Todos os coletores</option>
                     <option
@@ -271,7 +291,7 @@ function formatDate(iso: string | null): string {
 
                 <a
                     :href="exportUrl"
-                    class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                 >
                     <Download class="size-3.5" />
                     Exportar CSV
@@ -280,85 +300,140 @@ function formatDate(iso: string | null): string {
         </div>
 
         <div class="grid gap-4 md:grid-cols-3">
-            <div class="rounded-xl border border-border bg-card p-5">
-                <p class="text-xs font-medium text-muted-foreground">
-                    NPS geral
-                </p>
+            <div
+                class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-medium text-muted-foreground">
+                        NPS geral
+                    </p>
+                    <span
+                        class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
+                        :class="zoneBadgeClass"
+                    >
+                        {{ scoreZoneLabel }}
+                    </span>
+                </div>
                 <p
-                    class="mt-2 text-3xl font-semibold tracking-tight tabular-nums"
+                    class="font-display text-4xl font-bold tracking-tight tabular-nums"
                     :class="scoreTone"
                 >
                     {{ summary.score ?? '—' }}
                 </p>
-                <p class="mt-1 text-xs text-muted-foreground">
-                    {{ scoreZoneLabel }}
-                </p>
             </div>
 
-            <div class="rounded-xl border border-border bg-card p-5">
+            <div
+                class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5"
+            >
                 <p class="text-xs font-medium text-muted-foreground">
                     Total de respostas
                 </p>
-                <p
-                    class="mt-2 text-3xl font-semibold tracking-tight tabular-nums"
-                >
-                    {{ summary.total }}
-                </p>
-                <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-                    {{ summary.promoters }} promotores ·
-                    {{ summary.passives }} neutros ·
-                    {{ summary.detractors }} detratores
-                </p>
+                <div>
+                    <p
+                        class="font-display text-4xl font-bold tracking-tight tabular-nums"
+                    >
+                        {{ summary.total }}
+                    </p>
+                    <p class="mt-1 text-xs text-muted-foreground tabular-nums">
+                        {{ summary.promoters }} promotores ·
+                        {{ summary.passives }} neutros ·
+                        {{ summary.detractors }} detratores
+                    </p>
+                </div>
             </div>
 
-            <div class="rounded-xl border border-border bg-card p-5">
+            <div
+                class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5"
+            >
                 <p class="text-xs font-medium text-muted-foreground">
-                    Distribuição
+                    Distribuição das notas
                 </p>
-                <div
-                    class="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-muted"
-                >
+                <div>
                     <div
-                        v-if="summary.promoters_percentage > 0"
-                        class="bg-emerald-500"
-                        :style="{ width: `${summary.promoters_percentage}%` }"
-                    />
-                    <div
-                        v-if="summary.passives_percentage > 0"
-                        class="bg-amber-400"
-                        :style="{ width: `${summary.passives_percentage}%` }"
-                    />
-                    <div
-                        v-if="summary.detractors_percentage > 0"
-                        class="bg-rose-500"
-                        :style="{ width: `${summary.detractors_percentage}%` }"
-                    />
-                </div>
-                <div class="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
-                    <div>
-                        <span class="text-muted-foreground">Promotores</span>
-                        <p class="font-medium">
-                            {{ summary.promoters_percentage }}%
-                        </p>
+                        class="flex h-3 w-full overflow-hidden rounded-full bg-muted"
+                    >
+                        <div
+                            v-if="summary.promoters_percentage > 0"
+                            class="bg-[#006A61] dark:bg-[#6BD8CB]"
+                            :style="{
+                                width: `${summary.promoters_percentage}%`,
+                            }"
+                        />
+                        <div
+                            v-if="summary.passives_percentage > 0"
+                            class="bg-[#9A4D00] dark:bg-[#FFB77C]"
+                            :style="{
+                                width: `${summary.passives_percentage}%`,
+                            }"
+                        />
+                        <div
+                            v-if="summary.detractors_percentage > 0"
+                            class="bg-[#BA1A1A] dark:bg-[#FFB4AB]"
+                            :style="{
+                                width: `${summary.detractors_percentage}%`,
+                            }"
+                        />
                     </div>
-                    <div>
-                        <span class="text-muted-foreground">Neutros</span>
-                        <p class="font-medium">
-                            {{ summary.passives_percentage }}%
-                        </p>
-                    </div>
-                    <div>
-                        <span class="text-muted-foreground">Detratores</span>
-                        <p class="font-medium">
-                            {{ summary.detractors_percentage }}%
-                        </p>
+                    <div
+                        class="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums"
+                    >
+                        <div>
+                            <span
+                                class="font-medium text-[#006A61] dark:text-[#6BD8CB]"
+                                >Promotores</span
+                            >
+                            <p class="text-sm font-semibold">
+                                {{ summary.promoters_percentage }}%
+                            </p>
+                        </div>
+                        <div>
+                            <span
+                                class="font-medium text-[#9A4D00] dark:text-[#FFB77C]"
+                                >Neutros</span
+                            >
+                            <p class="text-sm font-semibold">
+                                {{ summary.passives_percentage }}%
+                            </p>
+                        </div>
+                        <div>
+                            <span
+                                class="font-medium text-[#BA1A1A] dark:text-[#FFB4AB]"
+                                >Detratores</span
+                            >
+                            <p class="text-sm font-semibold">
+                                {{ summary.detractors_percentage }}%
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="rounded-xl border border-border bg-card p-5">
-            <h2 class="text-sm font-medium">Evolução do NPS</h2>
+        <div class="rounded-lg border border-border bg-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-semibold">Evolução do NPS</h2>
+                    <p class="text-xs text-muted-foreground">
+                        Saldo entre promotores e detratores no período
+                    </p>
+                </div>
+                <div
+                    class="flex items-center gap-4 text-xs text-muted-foreground"
+                >
+                    <span class="inline-flex items-center gap-1.5">
+                        <span
+                            class="size-2.5 rounded-xs bg-[#006A61] dark:bg-[#6BD8CB]"
+                        />
+                        Positivo
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span
+                            class="size-2.5 rounded-xs bg-[#BA1A1A] dark:bg-[#FFB4AB]"
+                        />
+                        Negativo
+                    </span>
+                </div>
+            </div>
             <div v-if="series.length > 0" class="mt-4">
                 <NpsSeriesChart :series="series" />
             </div>
@@ -371,8 +446,8 @@ function formatDate(iso: string | null): string {
             class="grid gap-4"
             :class="isAdmin ? 'lg:grid-cols-2' : 'grid-cols-1'"
         >
-            <div class="rounded-xl border border-border bg-card p-5">
-                <h2 class="text-sm font-medium">Por coletor</h2>
+            <div class="rounded-lg border border-border bg-card p-5">
+                <h2 class="text-base font-semibold">Por coletor</h2>
                 <div v-if="byCollector.length > 0" class="mt-3 overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
@@ -413,9 +488,9 @@ function formatDate(iso: string | null): string {
 
             <div
                 v-if="isAdmin"
-                class="rounded-xl border border-border bg-card p-5"
+                class="rounded-lg border border-border bg-card p-5"
             >
-                <h2 class="text-sm font-medium">Por atendente</h2>
+                <h2 class="text-base font-semibold">Por atendente</h2>
                 <div v-if="byAttendant.length > 0" class="mt-3 overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
@@ -435,7 +510,9 @@ function formatDate(iso: string | null): string {
                                 <td class="py-2.5 font-medium">
                                     {{ item.name }}
                                 </td>
-                                <td class="py-2.5 text-muted-foreground">
+                                <td
+                                    class="py-2.5 font-mono text-xs text-muted-foreground"
+                                >
                                     {{ item.code ?? '—' }}
                                 </td>
                                 <td
@@ -459,9 +536,9 @@ function formatDate(iso: string | null): string {
             </div>
         </div>
 
-        <div class="rounded-xl border border-border bg-card p-5">
+        <div class="rounded-lg border border-border bg-card p-5">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-medium">
+                <h2 class="text-base font-semibold">
                     Últimos comentários ({{ comments.total }})
                 </h2>
 

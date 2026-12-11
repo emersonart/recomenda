@@ -133,11 +133,11 @@ function formatPeriod(period: string): string {
                 :y="bar.y"
                 :width="bar.width"
                 :height="bar.height"
-                rx="2"
+                rx="3"
                 :class="
                     bar.positive
-                        ? 'fill-emerald-500 transition-opacity hover:opacity-80'
-                        : 'fill-rose-500 transition-opacity hover:opacity-80'
+                        ? 'fill-[#006A61] transition-opacity hover:opacity-80 dark:fill-[#6BD8CB]'
+                        : 'fill-[#BA1A1A] transition-opacity hover:opacity-80 dark:fill-[#FFB4AB]'
                 "
             >
                 <title>
