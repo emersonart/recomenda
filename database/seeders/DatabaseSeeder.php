@@ -48,7 +48,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Caixa 2',
                 'type' => CollectorType::Kiosk,
                 'question' => 'De 0 a 10, como foi seu atendimento hoje?',
-                'color' => '#18181b',
+                'color' => '#2563eb',
             ]),
         ]);
 

@@ -24,7 +24,7 @@ class CollectorFactory extends Factory
             'name' => 'Balcão Principal',
             'type' => CollectorType::Kiosk,
             'question' => 'De 0 a 10, o quanto você recomendaria nosso atendimento?',
-            'color' => '#18181b',
+            'color' => '#2563eb',
             'attendant_mode' => AttendantMode::Ask,
             'fixed_attendant_id' => null,
             'token' => Str::random(32),

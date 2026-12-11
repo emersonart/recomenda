@@ -94,7 +94,7 @@ const form = useForm<{
     name: '',
     type: 'kiosk',
     question: 'De 0 a 10, o quanto você recomendaria nosso atendimento?',
-    color: '#18181b',
+    color: '#2563eb',
     attendant_mode: 'ask',
     fixed_attendant_id: null,
     active: true,

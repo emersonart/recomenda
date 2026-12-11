@@ -1,4 +1,4 @@
-const CACHE_NAME = 'recomenda-kiosk-v1';
+const CACHE_NAME = 'recomenda-kiosk-v2';
 
 self.addEventListener('install', () => {
     self.skipWaiting();

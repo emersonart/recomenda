@@ -72,7 +72,20 @@ function submit(): void {
         class="dot-canvas flex min-h-screen flex-col justify-between bg-background p-6 text-foreground"
         :style="{ '--survey-accent': collector.color }"
     >
-        <header class="mx-auto flex w-full max-w-4xl items-center justify-end">
+        <header
+            class="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 sm:justify-end"
+        >
+            <div
+                class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground sm:hidden"
+            >
+                <span
+                    class="size-2 rounded-full"
+                    style="background-color: var(--brand-secondary)"
+                    aria-hidden="true"
+                />
+                <span>{{ collector.organization_name }}</span>
+            </div>
+
             <button
                 type="button"
                 @click="toggleTheme"
@@ -115,7 +128,13 @@ function submit(): void {
 
                 <form v-else @submit.prevent="submit" class="space-y-5 p-6">
                     <header class="flex flex-col gap-1">
-                        <div class="inline-flex items-center gap-1.5">
+                        <span
+                            class="text-xs font-medium tracking-wide uppercase sm:hidden"
+                            :style="{ color: 'var(--survey-accent)' }"
+                        >
+                            Avaliação rápida
+                        </span>
+                        <div class="hidden items-center gap-1.5 sm:inline-flex">
                             <span
                                 class="size-2 rounded-full"
                                 style="background-color: var(--brand-secondary)"
@@ -141,14 +160,14 @@ function submit(): void {
                     </header>
 
                     <div class="flex flex-col gap-2">
-                        <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
+                        <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-11">
                             <button
                                 v-for="value in scores"
                                 :key="value"
                                 type="button"
                                 @click="form.score = value"
                                 :class="[
-                                    'flex h-11 items-center justify-center rounded border font-display text-sm font-semibold tabular-nums transition-colors duration-150 focus:outline-none',
+                                    'flex h-12 items-center justify-center rounded border font-display text-base font-semibold tabular-nums transition-colors duration-150 focus:outline-none sm:h-11 sm:text-sm',
                                     form.score === value
                                         ? 'border-transparent text-white'
                                         : 'border-border bg-muted text-foreground hover:border-primary',

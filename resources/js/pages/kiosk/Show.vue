@@ -494,14 +494,15 @@ onUnmounted(() => {
                 </header>
 
                 <div class="flex w-full flex-col gap-3">
-                    <div class="grid grid-cols-6 gap-2 sm:grid-cols-11">
+                    <div class="grid grid-cols-6 gap-2.5 lg:grid-cols-11">
                         <button
                             v-for="value in scores"
                             :key="value"
                             type="button"
                             @click="selectScore(value)"
                             :class="[
-                                'flex h-14 items-center justify-center rounded-md border border-border bg-muted font-display text-base font-semibold text-foreground tabular-nums transition-all duration-150 focus:outline-none active:scale-95',
+                                'flex h-16 items-center justify-center rounded-md border border-border bg-muted font-display text-lg font-semibold text-foreground tabular-nums transition-all duration-150 focus:outline-none active:scale-95 lg:h-14 lg:text-base',
+                                value === 10 ? 'col-span-2 lg:col-span-1' : '',
                                 scoreToneClass(value),
                             ]"
                         >
