@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\AttendantMode;
+use App\Enums\CollectorType;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,6 +18,10 @@ class UpdateCollectorRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (! $this->filled('type')) {
+            $this->merge(['type' => CollectorType::Kiosk->value]);
+        }
+
         if (! $this->filled('attendant_mode')) {
             $this->merge(['attendant_mode' => AttendantMode::Ask->value]);
         }
@@ -36,6 +41,7 @@ class UpdateCollectorRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', Rule::in([CollectorType::Kiosk->value, CollectorType::Link->value])],
             'question' => ['required', 'string', 'max:255'],
             'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'attendant_mode' => ['required', Rule::enum(AttendantMode::class)],

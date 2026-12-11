@@ -15,10 +15,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $attendant_id
  * @property int $score
  * @property string|null $comment
+ * @property string|null $source
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['collector_id', 'attendant_id', 'score', 'comment'])]
+#[Fillable(['collector_id', 'attendant_id', 'score', 'comment', 'source'])]
 class Response extends Model
 {
     /** @use HasFactory<ResponseFactory> */

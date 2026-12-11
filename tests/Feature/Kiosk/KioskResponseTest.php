@@ -65,10 +65,12 @@ test('kiosk stores valid response with and without attendant and comment', funct
         ->score->toBe(10)
         ->attendant_id->toBe($attendant->id)
         ->comment->toBe('Atendimento excelente!')
+        ->source->toBe('kiosk')
         ->and($second)
         ->score->toBe(7)
         ->attendant_id->toBeNull()
-        ->comment->toBeNull();
+        ->comment->toBeNull()
+        ->source->toBe('kiosk');
 });
 
 test('kiosk rejects out-of-range score, inactive attendant, and foreign attendant', function () {

@@ -67,6 +67,7 @@ class KioskController extends Controller
             'score' => (int) $validated['score'],
             'attendant_id' => $attendantId,
             'comment' => $comment !== '' ? $comment : null,
+            'source' => 'kiosk',
         ]);
 
         return to_route('kiosk.show', $collector);

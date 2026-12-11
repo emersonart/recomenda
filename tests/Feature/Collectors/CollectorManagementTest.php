@@ -14,6 +14,20 @@ test('admin can list, create, update and regenerate token for collectors', funct
 
     $this->actingAs($admin)
         ->post(route('collectors.store'), [
+            'name' => 'WhatsApp Pós-venda',
+            'type' => CollectorType::Link->value,
+            'question' => 'De 0 a 10, você indicaria nossa padaria?',
+            'color' => '#18181b',
+            'attendant_mode' => AttendantMode::Ask->value,
+        ])
+        ->assertRedirect(route('collectors.index'));
+
+    $linkCollector = Collector::query()->where('name', 'WhatsApp Pós-venda')->firstOrFail();
+
+    expect($linkCollector->type)->toBe(CollectorType::Link);
+
+    $this->actingAs($admin)
+        ->post(route('collectors.store'), [
             'name' => 'Balcão Centro',
             'question' => 'De 0 a 10, você indicaria nossa padaria?',
             'color' => '#b45309',
@@ -36,7 +50,7 @@ test('admin can list, create, update and regenerate token for collectors', funct
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('collectors/Index')
-            ->has('collectors', 1)
+            ->has('collectors', 2)
             ->has('attendants', 1)
         );
 

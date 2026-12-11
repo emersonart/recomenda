@@ -40,7 +40,9 @@ class CollectorController extends Controller
                 'fixed_attendant_id' => $collector->fixed_attendant_id,
                 'fixed_attendant_name' => $collector->fixedAttendant?->name,
                 'token' => $collector->token,
-                'kiosk_url' => url("/t/{$collector->token}"),
+                'public_url' => $collector->type === CollectorType::Link
+                    ? url("/c/{$collector->token}")
+                    : url("/t/{$collector->token}"),
                 'active' => $collector->active,
                 'responses_count' => $collector->responses_count,
             ]);
@@ -67,7 +69,6 @@ class CollectorController extends Controller
 
         $organization->collectors()->create([
             ...$request->validated(),
-            'type' => CollectorType::Kiosk,
             'active' => true,
         ]);
 

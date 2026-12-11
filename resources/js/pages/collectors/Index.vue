@@ -22,18 +22,19 @@ import {
 } from '@/routes/collectors';
 
 type AttendantMode = 'none' | 'ask' | 'code' | 'fixed';
+type CollectorType = 'kiosk' | 'link';
 
 type CollectorItem = {
     id: number;
     name: string;
-    type: string;
+    type: CollectorType;
     question: string;
     color: string;
     attendant_mode: AttendantMode;
     fixed_attendant_id: number | null;
     fixed_attendant_name: string | null;
     token: string;
-    kiosk_url: string;
+    public_url: string;
     active: boolean;
     responses_count: number;
 };
@@ -66,6 +67,7 @@ const copiedId = ref<number | null>(null);
 
 const form = useForm<{
     name: string;
+    type: CollectorType;
     question: string;
     color: string;
     attendant_mode: AttendantMode;
@@ -73,12 +75,18 @@ const form = useForm<{
     active: boolean;
 }>({
     name: '',
+    type: 'kiosk',
     question: 'De 0 a 10, o quanto você recomendaria nosso atendimento?',
     color: '#18181b',
     attendant_mode: 'ask',
     fixed_attendant_id: null,
     active: true,
 });
+
+const typeOptions: Array<{ value: CollectorType; label: string }> = [
+    { value: 'kiosk', label: 'Totem (balcão)' },
+    { value: 'link', label: 'Link / QR Code' },
+];
 
 const modeOptions: Array<{ value: AttendantMode; label: string }> = [
     { value: 'ask', label: 'Perguntar ao cliente no totem' },
@@ -121,6 +129,7 @@ function openCreate(): void {
 function openEdit(collector: CollectorItem): void {
     editingCollector.value = collector;
     form.name = collector.name;
+    form.type = collector.type;
     form.question = collector.question;
     form.color = collector.color;
     form.attendant_mode = collector.attendant_mode;
@@ -161,7 +170,7 @@ function regenerateToken(collector: CollectorItem): void {
 }
 
 async function copyUrl(collector: CollectorItem): Promise<void> {
-    await navigator.clipboard.writeText(collector.kiosk_url);
+    await navigator.clipboard.writeText(collector.public_url);
     copiedId.value = collector.id;
     window.setTimeout(() => {
         if (copiedId.value === collector.id) {
@@ -179,7 +188,8 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
             <div>
                 <h1 class="text-xl font-semibold tracking-tight">Coletores</h1>
                 <p class="text-sm text-muted-foreground">
-                    Pontos de coleta em modo totem vinculados à sua organização.
+                    Pontos de coleta em totem ou link/QR Code da sua
+                    organização.
                 </p>
             </div>
 
@@ -200,6 +210,7 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                             class="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground"
                         >
                             <th class="px-4 py-3 font-medium">Coletor</th>
+                            <th class="px-4 py-3 font-medium">Tipo</th>
                             <th class="px-4 py-3 font-medium">Pergunta</th>
                             <th class="px-4 py-3 font-medium">Atendente</th>
                             <th class="px-4 py-3 font-medium">Status</th>
@@ -225,6 +236,17 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                                         collector.name
                                     }}</span>
                                 </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span
+                                    class="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
+                                >
+                                    {{
+                                        collector.type === 'link'
+                                            ? 'Link / QR Code'
+                                            : 'Totem'
+                                    }}
+                                </span>
                             </td>
                             <td
                                 class="max-w-sm px-4 py-3 text-muted-foreground"
@@ -329,6 +351,24 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                             required
                         />
                         <InputError :message="form.errors.name" />
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="collector-type">Tipo</Label>
+                        <select
+                            id="collector-type"
+                            v-model="form.type"
+                            class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                        >
+                            <option
+                                v-for="option in typeOptions"
+                                :key="option.value"
+                                :value="option.value"
+                            >
+                                {{ option.label }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.type" />
                     </div>
 
                     <div class="grid gap-2">
