@@ -91,13 +91,13 @@ defineProps<{
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="mt-2 h-10 w-full font-semibold"
                 :tabindex="4"
                 :disabled="processing"
                 data-test="login-button"
             >
                 <Spinner v-if="processing" />
-                Entrar
+                Entrar no painel
             </Button>
         </div>
     </Form>

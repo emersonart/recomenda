@@ -1,43 +1,113 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Moon, Sun } from '@lucide/vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import { useAppearance } from '@/composables/useAppearance';
 import { home } from '@/routes';
 
 defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const { resolvedAppearance, updateAppearance } = useAppearance();
+
+function toggleTheme(): void {
+    updateAppearance(resolvedAppearance.value === 'dark' ? 'light' : 'dark');
+}
 </script>
 
 <template>
     <div
-        class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10"
+        class="dot-canvas flex min-h-svh flex-col justify-between bg-background p-6 text-foreground"
     >
-        <div class="w-full max-w-sm">
-            <div class="flex flex-col gap-8">
-                <div class="flex flex-col items-center gap-4">
+        <header
+            class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4"
+        >
+            <Link
+                :href="home()"
+                class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+                <span
+                    class="size-2 rounded-full"
+                    style="background-color: var(--brand-secondary)"
+                    aria-hidden="true"
+                />
+                <span class="font-mono">Recomenda</span>
+                <span class="inline-flex items-center gap-1" aria-hidden="true">
+                    <span
+                        class="size-2.5 rounded-xs border border-border"
+                        style="background-color: var(--brand-primary)"
+                    />
+                    <span
+                        class="size-2.5 rounded-xs border border-border"
+                        style="background-color: var(--brand-secondary)"
+                    />
+                </span>
+            </Link>
+
+            <button
+                type="button"
+                @click="toggleTheme"
+                class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                aria-label="Alternar tema"
+            >
+                <Sun v-if="resolvedAppearance === 'dark'" class="size-3.5" />
+                <Moon v-else class="size-3.5" />
+                <span>{{
+                    resolvedAppearance === 'dark' ? 'Modo claro' : 'Modo escuro'
+                }}</span>
+            </button>
+        </header>
+
+        <main class="my-auto flex w-full items-center justify-center py-8">
+            <div
+                class="w-full max-w-[420px] rounded-xl border border-border bg-card p-6 sm:p-8"
+            >
+                <div class="mb-6 flex flex-col items-center gap-3 text-center">
                     <Link
                         :href="home()"
-                        class="flex flex-col items-center gap-2 font-medium"
+                        class="flex size-10 items-center justify-center rounded-lg text-primary-foreground"
+                        style="background-color: var(--brand-primary)"
                     >
-                        <div
-                            class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
-                        >
-                            <AppLogoIcon
-                                class="size-9 fill-current text-[var(--foreground)] dark:text-white"
-                            />
-                        </div>
-                        <span class="sr-only">{{ title }}</span>
+                        <AppLogoIcon class="size-5" />
                     </Link>
-                    <div class="space-y-2 text-center">
-                        <h1 class="text-xl font-medium">{{ title }}</h1>
-                        <p class="text-center text-sm text-muted-foreground">
+
+                    <div class="space-y-1">
+                        <h1 class="text-xl font-semibold tracking-tight">
+                            {{ title }}
+                        </h1>
+                        <p class="text-sm text-muted-foreground">
                             {{ description }}
                         </p>
                     </div>
                 </div>
+
                 <slot />
             </div>
-        </div>
+        </main>
+
+        <footer class="text-center text-xs text-muted-foreground">
+            Pesquisa de NPS self-hosted
+        </footer>
     </div>
 </template>
+
+<style scoped>
+.dot-canvas {
+    background-image: radial-gradient(
+        circle,
+        rgba(115, 118, 134, 0.16) 1px,
+        transparent 1px
+    );
+    background-size: 20px 20px;
+}
+
+:global(.dark) .dot-canvas {
+    background-image: radial-gradient(
+        circle,
+        rgba(141, 144, 160, 0.14) 1px,
+        transparent 1px
+    );
+}
+</style>
