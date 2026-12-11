@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Check, Copy, Pencil, Plus, QrCode, RefreshCw } from '@lucide/vue';
+import {
+    Check,
+    Code2,
+    Copy,
+    Pencil,
+    Plus,
+    QrCode,
+    RefreshCw,
+} from '@lucide/vue';
 import { ref } from 'vue';
+import CollectorEmbedModal from '@/components/CollectorEmbedModal.vue';
 import CollectorQrModal from '@/components/CollectorQrModal.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -23,7 +32,7 @@ import {
 } from '@/routes/collectors';
 
 type AttendantMode = 'none' | 'ask' | 'code' | 'fixed';
-type CollectorType = 'kiosk' | 'link';
+type CollectorType = 'kiosk' | 'link' | 'widget';
 
 type CollectorItem = {
     id: number;
@@ -68,6 +77,8 @@ const editingCollector = ref<CollectorItem | null>(null);
 const copiedId = ref<number | null>(null);
 const qrModalOpen = ref(false);
 const qrCollector = ref<CollectorItem | null>(null);
+const embedModalOpen = ref(false);
+const embedCollector = ref<CollectorItem | null>(null);
 
 const form = useForm<{
     name: string;
@@ -90,6 +101,7 @@ const form = useForm<{
 const typeOptions: Array<{ value: CollectorType; label: string }> = [
     { value: 'kiosk', label: 'Totem (balcão)' },
     { value: 'link', label: 'Link / QR Code' },
+    { value: 'widget', label: 'Widget (site)' },
 ];
 
 const modeOptions: Array<{ value: AttendantMode; label: string }> = [
@@ -178,6 +190,22 @@ function openQrModal(collector: CollectorItem): void {
     qrModalOpen.value = true;
 }
 
+function openEmbedModal(collector: CollectorItem): void {
+    embedCollector.value = collector;
+    embedModalOpen.value = true;
+}
+
+function typeLabel(type: CollectorType): string {
+    switch (type) {
+        case 'link':
+            return 'Link / QR Code';
+        case 'widget':
+            return 'Widget';
+        default:
+            return 'Totem';
+    }
+}
+
 async function copyUrl(collector: CollectorItem): Promise<void> {
     if (!collector.public_url) {
         return;
@@ -201,8 +229,7 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
             <div>
                 <h1 class="text-xl font-semibold tracking-tight">Coletores</h1>
                 <p class="text-sm text-muted-foreground">
-                    Pontos de coleta em totem ou link/QR Code da sua
-                    organização.
+                    Pontos de coleta em totem, link/QR Code ou widget no site.
                 </p>
             </div>
 
@@ -254,11 +281,7 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                                 <span
                                     class="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
                                 >
-                                    {{
-                                        collector.type === 'link'
-                                            ? 'Link / QR Code'
-                                            : 'Totem'
-                                    }}
+                                    {{ typeLabel(collector.type) }}
                                 </span>
                             </td>
                             <td
@@ -289,6 +312,17 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-1.5">
                                     <Button
+                                        v-if="collector.type === 'widget'"
+                                        variant="outline"
+                                        size="sm"
+                                        @click="openEmbedModal(collector)"
+                                        title="Instalar widget no site"
+                                    >
+                                        <Code2 class="size-3.5" />
+                                        Instalar
+                                    </Button>
+
+                                    <Button
                                         v-if="collector.type === 'link'"
                                         variant="outline"
                                         size="sm"
@@ -300,6 +334,7 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                                     </Button>
 
                                     <Button
+                                        v-if="collector.public_url"
                                         variant="outline"
                                         size="sm"
                                         @click="copyUrl(collector)"
@@ -500,6 +535,12 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
         <CollectorQrModal
             v-model:open="qrModalOpen"
             :collector="qrCollector"
+            :attendants="attendants"
+        />
+
+        <CollectorEmbedModal
+            v-model:open="embedModalOpen"
+            :collector="embedCollector"
             :attendants="attendants"
         />
     </div>
