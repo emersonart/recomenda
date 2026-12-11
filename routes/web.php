@@ -4,6 +4,7 @@ use App\Http\Controllers\AttendantController;
 use App\Http\Controllers\CollectorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KioskController;
+use App\Http\Controllers\LinkCollectorController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,11 @@ Route::get('t/{collector:token}', [KioskController::class, 'show'])->name('kiosk
 Route::post('t/{collector:token}/respostas', [KioskController::class, 'store'])
     ->middleware('throttle:60,1')
     ->name('kiosk.store');
+
+Route::get('c/{collector:token}', [LinkCollectorController::class, 'show'])->name('survey.show');
+Route::post('c/{collector:token}/respostas', [LinkCollectorController::class, 'store'])
+    ->middleware('throttle:60,1')
+    ->name('survey.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
