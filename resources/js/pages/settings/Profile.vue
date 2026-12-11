@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
-import { Link } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
-import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,54 +30,59 @@ const user = computed(() => page.props.auth.user);
 
     <h1 class="sr-only">Configurações de perfil</h1>
 
-    <div class="flex flex-col space-y-6">
-        <Heading
-            variant="small"
-            title="Perfil"
-            description="Atualize seu nome e endereço de e-mail"
-        />
+    <article
+        class="flex flex-col gap-4 rounded-md border border-border bg-card p-5"
+    >
+        <header class="flex flex-col gap-1">
+            <h2 class="font-display text-base font-semibold text-foreground">
+                Dados pessoais
+            </h2>
+            <p class="text-[13px] text-muted-foreground">
+                Atualize seu nome de exibição e endereço de e-mail.
+            </p>
+        </header>
 
         <Form
             v-bind="ProfileController.update.form()"
-            class="space-y-6"
+            class="flex max-w-md flex-col gap-4"
             v-slot="{ errors, processing }"
         >
-            <div class="grid gap-2">
-                <Label for="name">Nome</Label>
+            <div class="grid gap-1.5">
+                <Label for="name" class="text-xs">Nome</Label>
                 <Input
                     id="name"
-                    class="mt-1 block w-full"
+                    class="rounded"
                     name="name"
                     :default-value="user.name"
                     required
                     autocomplete="name"
                     placeholder="Nome completo"
                 />
-                <InputError class="mt-2" :message="errors.name" />
+                <InputError :message="errors.name" />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="email">E-mail</Label>
+            <div class="grid gap-1.5">
+                <Label for="email" class="text-xs">E-mail</Label>
                 <Input
                     id="email"
                     type="email"
-                    class="mt-1 block w-full"
+                    class="rounded"
                     name="email"
                     :default-value="user.email"
                     required
                     autocomplete="username"
                     placeholder="voce@empresa.com.br"
                 />
-                <InputError class="mt-2" :message="errors.email" />
+                <InputError :message="errors.email" />
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
-                <p class="-mt-4 text-sm text-muted-foreground">
+                <p class="text-sm text-muted-foreground">
                     Seu endereço de e-mail não foi verificado.
                     <Link
                         :href="send()"
                         as="button"
-                        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-current! dark:decoration-neutral-500"
                     >
                         Clique aqui para reenviar o e-mail de verificação.
                     </Link>
@@ -87,19 +90,23 @@ const user = computed(() => page.props.auth.user);
 
                 <div
                     v-if="page.props.status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600"
+                    class="mt-2 text-sm font-medium text-[#006A61] dark:text-[#6BD8CB]"
                 >
                     Um novo link de verificação foi enviado para o seu e-mail.
                 </div>
             </div>
 
-            <div class="flex items-center gap-4">
-                <Button :disabled="processing" data-test="update-profile-button"
-                    >Salvar</Button
+            <div class="pt-1">
+                <Button
+                    :disabled="processing"
+                    data-test="update-profile-button"
+                    class="rounded font-semibold"
                 >
+                    Salvar alterações
+                </Button>
             </div>
         </Form>
-    </div>
+    </article>
 
     <DeleteUser />
 </template>

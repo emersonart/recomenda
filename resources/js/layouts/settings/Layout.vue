@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import Heading from '@/components/Heading.vue';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -10,7 +7,7 @@ import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+const navItems: NavItem[] = [
     {
         title: 'Perfil',
         href: editProfile(),
@@ -20,7 +17,7 @@ const sidebarNavItems: NavItem[] = [
         href: editSecurity(),
     },
     {
-        title: 'Aparência',
+        title: 'Aparência & .env',
         href: editAppearance(),
     },
 ];
@@ -29,46 +26,42 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <div class="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6">
-        <Heading
-            title="Configurações"
-            description="Gerencie seu perfil e as configurações da conta"
-        />
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <section class="flex flex-col gap-1">
+            <h1
+                class="font-display text-[22px] leading-7 font-bold tracking-tight text-foreground md:text-[28px] md:leading-[34px]"
+            >
+                Configurações
+            </h1>
+            <p class="text-[13px] text-muted-foreground">
+                Gerencie seu perfil, segurança e preferências visuais da conta.
+            </p>
+        </section>
 
-        <div class="flex flex-col lg:flex-row lg:space-x-12">
-            <aside class="w-full max-w-xl lg:w-48">
-                <nav
-                    class="flex flex-col space-y-1 space-x-0"
-                    aria-label="Configurações"
-                >
-                    <Button
-                        v-for="item in sidebarNavItems"
-                        :key="toUrl(item.href)"
-                        variant="ghost"
-                        :class="[
-                            'w-full justify-start',
-                            {
-                                'bg-primary/10 font-medium text-primary':
-                                    isCurrentOrParentUrl(item.href),
-                            },
-                        ]"
-                        as-child
-                    >
-                        <Link :href="item.href">
-                            <component :is="item.icon" class="h-4 w-4" />
-                            {{ item.title }}
-                        </Link>
-                    </Button>
-                </nav>
-            </aside>
+        <nav
+            aria-label="Seções de configuração"
+            class="flex items-center gap-2 overflow-x-auto border-b border-border pb-2"
+        >
+            <Link
+                v-for="item in navItems"
+                :key="toUrl(item.href)"
+                :href="item.href"
+                :aria-current="
+                    isCurrentOrParentUrl(item.href) ? 'page' : undefined
+                "
+                :class="[
+                    'rounded px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150',
+                    isCurrentOrParentUrl(item.href)
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ]"
+            >
+                {{ item.title }}
+            </Link>
+        </nav>
 
-            <Separator class="my-6 lg:hidden" />
-
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
-                    <slot />
-                </section>
-            </div>
+        <div class="flex flex-col gap-6">
+            <slot />
         </div>
     </div>
 </template>
