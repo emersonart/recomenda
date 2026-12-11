@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { Check } from '@lucide/vue';
+import { Check, Moon, Sun } from '@lucide/vue';
 import { ref } from 'vue';
+import { useAppearance } from '@/composables/useAppearance';
 import { store as surveyStore } from '@/routes/survey';
 
 type Attendant = {
@@ -27,6 +28,11 @@ const props = defineProps<{
 
 const submitted = ref(false);
 const scores = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const { resolvedAppearance, updateAppearance } = useAppearance();
+
+function toggleTheme(): void {
+    updateAppearance(resolvedAppearance.value === 'dark' ? 'light' : 'dark');
+}
 
 const form = useForm<{
     score: number | null;
@@ -63,136 +69,189 @@ function submit(): void {
     <Head :title="`${collector.organization_name} — Avaliação`" />
 
     <div
-        class="flex min-h-screen flex-col items-center justify-center bg-muted/30 px-4 py-10 text-foreground"
+        class="dot-canvas flex min-h-screen flex-col justify-between bg-background p-6 text-foreground"
         :style="{ '--survey-accent': collector.color }"
     >
-        <div
-            class="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
-        >
-            <div
-                class="h-1.5 w-full"
-                :style="{ backgroundColor: 'var(--survey-accent)' }"
-            />
+        <header class="mx-auto flex w-full max-w-4xl items-center justify-end">
+            <button
+                type="button"
+                @click="toggleTheme"
+                aria-label="Alternar tema claro e escuro"
+                class="inline-flex items-center justify-center rounded border border-border bg-card p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+                <Sun v-if="resolvedAppearance === 'dark'" class="size-4" />
+                <Moon v-else class="size-4" />
+            </button>
+        </header>
 
-            <div v-if="submitted" class="p-8 text-center sm:p-10">
+        <main class="flex w-full items-center justify-center py-6">
+            <article
+                class="flex w-full max-w-lg flex-col overflow-hidden rounded-lg border border-border bg-card"
+            >
                 <div
-                    class="mx-auto flex size-14 items-center justify-center rounded-full text-white"
+                    class="h-1 w-full"
                     :style="{ backgroundColor: 'var(--survey-accent)' }"
-                >
-                    <Check class="size-7" />
-                </div>
+                    aria-hidden="true"
+                />
 
-                <h1 class="mt-5 text-2xl font-semibold tracking-tight">
-                    Obrigado pela sua avaliação!
-                </h1>
-                <p class="mt-2 text-sm text-muted-foreground">
-                    Sua opinião ajuda a {{ collector.organization_name }} a
-                    melhorar o atendimento.
-                </p>
-            </div>
-
-            <form v-else @submit.prevent="submit" class="space-y-6 p-6 sm:p-8">
-                <div>
-                    <p class="text-xs font-medium text-muted-foreground">
-                        {{ collector.organization_name }}
-                    </p>
-                    <h1
-                        class="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
-                    >
-                        {{ collector.question }}
-                    </h1>
-                    <p
-                        v-if="preselectedAttendant"
-                        class="mt-2 inline-flex rounded-md bg-muted px-2.5 py-1 text-xs text-muted-foreground"
-                    >
-                        Atendimento: {{ preselectedAttendant.name }}
-                    </p>
-                </div>
-
-                <div>
-                    <div class="grid grid-cols-6 gap-2 sm:grid-cols-11">
-                        <button
-                            v-for="value in scores"
-                            :key="value"
-                            type="button"
-                            @click="form.score = value"
-                            :class="[
-                                'flex aspect-square items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-all sm:text-base',
-                                form.score === value
-                                    ? 'border-transparent text-white shadow-xs'
-                                    : 'border-border bg-background hover:border-foreground/40',
-                            ]"
-                            :style="
-                                form.score === value
-                                    ? {
-                                          backgroundColor:
-                                              'var(--survey-accent)',
-                                      }
-                                    : undefined
-                            "
-                        >
-                            {{ value }}
-                        </button>
-                    </div>
-
+                <div v-if="submitted" class="p-8 text-center sm:p-10">
                     <div
-                        class="mt-2 flex justify-between text-xs text-muted-foreground"
+                        class="mx-auto flex size-14 items-center justify-center rounded-full text-white"
+                        :style="{ backgroundColor: 'var(--survey-accent)' }"
                     >
-                        <span>0 — Nada provável</span>
-                        <span>10 — Muito provável</span>
+                        <Check class="size-7" />
                     </div>
+
+                    <h1
+                        class="mt-5 font-display text-[22px] leading-7 font-semibold tracking-tight text-foreground"
+                    >
+                        Obrigado pela sua avaliação!
+                    </h1>
+                    <p class="mt-2 text-sm text-muted-foreground">
+                        Sua opinião ajuda a {{ collector.organization_name }} a
+                        melhorar o atendimento.
+                    </p>
                 </div>
 
-                <div v-if="attendants.length > 0" class="grid gap-2">
-                    <label
-                        for="survey-attendant"
-                        class="text-sm font-medium text-foreground"
-                    >
-                        Quem te atendeu? (opcional)
-                    </label>
-                    <select
-                        id="survey-attendant"
-                        :value="form.attendant_id ?? ''"
-                        @change="handleAttendantChange"
-                        class="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                    >
-                        <option value="">Prefiro não informar</option>
-                        <option
-                            v-for="attendant in attendants"
-                            :key="attendant.id"
-                            :value="attendant.id"
+                <form v-else @submit.prevent="submit" class="space-y-5 p-6">
+                    <header class="flex flex-col gap-1">
+                        <div class="inline-flex items-center gap-1.5">
+                            <span
+                                class="size-2 rounded-full"
+                                style="background-color: var(--brand-secondary)"
+                                aria-hidden="true"
+                            />
+                            <span
+                                class="text-xs font-medium text-muted-foreground"
+                            >
+                                {{ collector.organization_name }}
+                            </span>
+                        </div>
+                        <h1
+                            class="font-display text-[22px] leading-7 font-semibold tracking-tight text-balance text-foreground"
                         >
-                            {{ attendant.name }}
-                        </option>
-                    </select>
-                </div>
+                            {{ collector.question }}
+                        </h1>
+                        <p
+                            v-if="preselectedAttendant"
+                            class="mt-1 inline-flex w-fit rounded border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                        >
+                            Atendimento: {{ preselectedAttendant.name }}
+                        </p>
+                    </header>
 
-                <div class="grid gap-2">
-                    <label
-                        for="survey-comment"
-                        class="text-sm font-medium text-foreground"
+                    <div class="flex flex-col gap-2">
+                        <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
+                            <button
+                                v-for="value in scores"
+                                :key="value"
+                                type="button"
+                                @click="form.score = value"
+                                :class="[
+                                    'flex h-11 items-center justify-center rounded border font-display text-sm font-semibold tabular-nums transition-colors duration-150 focus:outline-none',
+                                    form.score === value
+                                        ? 'border-transparent text-white'
+                                        : 'border-border bg-muted text-foreground hover:border-primary',
+                                ]"
+                                :style="
+                                    form.score === value
+                                        ? {
+                                              backgroundColor:
+                                                  'var(--survey-accent)',
+                                          }
+                                        : undefined
+                                "
+                            >
+                                {{ value }}
+                            </button>
+                        </div>
+
+                        <div
+                            class="flex items-center justify-between text-xs font-medium text-muted-foreground"
+                        >
+                            <span>0 — Nada provável</span>
+                            <span>10 — Muito provável</span>
+                        </div>
+                    </div>
+
+                    <div v-if="attendants.length > 0" class="grid gap-1.5">
+                        <label
+                            for="survey-attendant"
+                            class="text-xs font-medium text-foreground"
+                        >
+                            Quem te atendeu? (opcional)
+                        </label>
+                        <select
+                            id="survey-attendant"
+                            :value="form.attendant_id ?? ''"
+                            @change="handleAttendantChange"
+                            class="h-10 w-full rounded border border-border bg-muted px-3 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
+                        >
+                            <option value="">Prefiro não informar</option>
+                            <option
+                                v-for="attendant in attendants"
+                                :key="attendant.id"
+                                :value="attendant.id"
+                            >
+                                {{ attendant.name }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="grid gap-1.5">
+                        <label
+                            for="survey-comment"
+                            class="text-xs font-medium text-foreground"
+                        >
+                            Quer deixar algum comentário? (opcional)
+                        </label>
+                        <textarea
+                            id="survey-comment"
+                            v-model="form.comment"
+                            rows="3"
+                            maxlength="1000"
+                            placeholder="Conte rapidamente como foi sua experiência..."
+                            class="w-full rounded border border-border bg-muted p-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        :disabled="form.processing || form.score === null"
+                        class="inline-flex h-11 w-full items-center justify-center rounded px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                        :style="{ backgroundColor: 'var(--survey-accent)' }"
                     >
-                        Quer deixar algum comentário? (opcional)
-                    </label>
-                    <textarea
-                        id="survey-comment"
-                        v-model="form.comment"
-                        rows="3"
-                        maxlength="1000"
-                        placeholder="Conte rapidamente como foi sua experiência..."
-                        class="w-full rounded-lg border border-border bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                    />
-                </div>
+                        {{
+                            form.processing ? 'Enviando...' : 'Enviar avaliação'
+                        }}
+                    </button>
+                </form>
+            </article>
+        </main>
 
-                <button
-                    type="submit"
-                    :disabled="form.processing || form.score === null"
-                    class="h-11 w-full rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-                    :style="{ backgroundColor: 'var(--survey-accent)' }"
-                >
-                    {{ form.processing ? 'Enviando...' : 'Enviar avaliação' }}
-                </button>
-            </form>
-        </div>
+        <footer
+            class="w-full text-center text-xs font-medium text-muted-foreground"
+        >
+            Pesquisa via link · Recomenda NPS
+        </footer>
     </div>
 </template>
+
+<style scoped>
+.dot-canvas {
+    background-image: radial-gradient(
+        circle,
+        rgba(115, 118, 134, 0.16) 1px,
+        transparent 1px
+    );
+    background-size: 20px 20px;
+}
+
+:global(.dark) .dot-canvas {
+    background-image: radial-gradient(
+        circle,
+        rgba(141, 144, 160, 0.14) 1px,
+        transparent 1px
+    );
+}
+</style>
