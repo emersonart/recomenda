@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
-import { Download } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Download, MessageSquare } from '@lucide/vue';
 import { computed } from 'vue';
 import NpsSeriesChart, {
     type SeriesPoint,
@@ -75,6 +75,12 @@ defineOptions({
     },
 });
 
+const page = usePage();
+const firstName = computed(
+    () => page.props.auth.user?.name?.trim().split(/\s+/)[0] ?? 'Atendente',
+);
+const attendantCode = computed(() => page.props.auth.user?.code ?? null);
+
 const periodOptions = [
     { value: '7', label: '7 dias' },
     { value: '30', label: '30 dias' },
@@ -130,6 +136,19 @@ const exportUrl = computed(
         }).url,
 );
 
+const percentFormatter = new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+});
+
+function formatPercentage(value: number): string {
+    return `${percentFormatter.format(value)}%`;
+}
+
+function formatResponsesCount(total: number): string {
+    return `${total} ${total === 1 ? 'resposta' : 'respostas'}`;
+}
+
 const scoreTone = computed(() => {
     const score = props.summary.score;
 
@@ -160,7 +179,7 @@ const zoneBadgeClass = computed(() => {
     }
 
     if (score >= 0) {
-        return 'bg-amber-500/15 text-[#9A4D00] dark:text-[#FFB77C]';
+        return 'bg-muted text-[#9A4D00] dark:text-[#FFB77C]';
     }
 
     return 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/40 dark:text-[#FFB4AB]';
@@ -188,29 +207,45 @@ const scoreZoneLabel = computed(() => {
     return 'Zona crítica';
 });
 
-function npsBadgeClass(score: number | null): string {
+function npsPillClass(score: number | null): string {
     if (score === null) {
-        return 'text-muted-foreground';
+        return 'bg-muted text-muted-foreground';
     }
 
     if (score >= 50) {
-        return 'text-[#006A61] dark:text-[#6BD8CB]';
+        return 'bg-[#86F2E4]/60 text-[#006A61] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]';
     }
 
     if (score >= 0) {
-        return 'text-[#9A4D00] dark:text-[#FFB77C]';
+        return 'bg-muted text-[#9A4D00] dark:text-[#FFB77C]';
     }
 
-    return 'text-[#BA1A1A] dark:text-[#FFB4AB]';
+    return 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/40 dark:text-[#FFB4AB]';
+}
+
+function collectorDotClass(score: number | null): string {
+    if (score === null) {
+        return 'bg-muted-foreground';
+    }
+
+    if (score >= 50) {
+        return 'bg-primary';
+    }
+
+    if (score >= 0) {
+        return 'bg-[#9A4D00] dark:bg-[#FFB77C]';
+    }
+
+    return 'bg-[#BA1A1A] dark:bg-[#FFB4AB]';
 }
 
 function responseScoreBadgeClass(score: number): string {
     if (score >= 9) {
-        return 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]';
+        return 'bg-[#86F2E4]/60 text-[#006A61] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]';
     }
 
     if (score >= 7) {
-        return 'bg-amber-500/15 text-[#9A4D00] dark:text-[#FFB77C]';
+        return 'bg-muted text-[#9A4D00] dark:text-[#FFB77C]';
     }
 
     return 'bg-[#FFDAD6] text-[#93000A] dark:bg-[#93000A]/40 dark:text-[#FFB4AB]';
@@ -233,27 +268,49 @@ function formatDate(iso: string | null): string {
 <template>
     <Head title="Painel" />
 
-    <div
-        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
-    >
-        <div
-            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    <div class="flex flex-col gap-6">
+        <section
+            class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
         >
-            <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-2xl font-bold tracking-tight">
-                    {{ organization.name }}
-                </h1>
-                <span
-                    v-if="!isAdmin"
-                    class="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
-                >
-                    Visão do atendente
-                </span>
+            <div class="flex flex-col gap-1">
+                <div v-if="isAdmin">
+                    <h1
+                        class="font-display text-[22px] leading-7 font-bold tracking-tight text-foreground md:text-[28px] md:leading-[34px]"
+                    >
+                        Painel de NPS
+                    </h1>
+                    <p class="text-[13px] text-muted-foreground">
+                        Acompanhe a recomendação dos clientes em tempo real por
+                        coletor e atendente.
+                    </p>
+                </div>
+                <div v-else class="flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1
+                            class="font-display text-[22px] leading-7 font-bold tracking-tight text-foreground md:text-[28px] md:leading-[34px]"
+                        >
+                            Olá, {{ firstName }}
+                        </h1>
+                        <span
+                            class="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-primary/15"
+                        >
+                            Visão do atendente{{
+                                attendantCode ? ` · ${attendantCode}` : ''
+                            }}
+                        </span>
+                    </div>
+                    <p class="text-[13px] text-muted-foreground">
+                        Resumo das avaliações vinculadas ao seu código de
+                        atendimento.
+                    </p>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div
+                class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+            >
                 <div
-                    class="inline-flex rounded-md border border-border bg-card p-0.5"
+                    class="grid grid-cols-3 rounded-md border border-border bg-card p-1 md:inline-flex"
                     role="group"
                     aria-label="Período"
                 >
@@ -263,7 +320,7 @@ function formatDate(iso: string | null): string {
                         type="button"
                         @click="applyFilters({ period: option.value })"
                         :class="[
-                            'rounded px-3 py-1.5 text-xs font-medium transition-colors',
+                            'rounded px-3 py-1 text-center text-xs font-medium transition-colors duration-150',
                             filters.period === option.value
                                 ? 'bg-primary text-primary-foreground'
                                 : 'text-muted-foreground hover:text-foreground',
@@ -273,148 +330,185 @@ function formatDate(iso: string | null): string {
                     </button>
                 </div>
 
-                <select
-                    :value="filters.collector ?? ''"
-                    @change="handleCollectorChange"
-                    aria-label="Filtrar por coletor"
-                    class="h-8 rounded-md border border-border bg-card px-2.5 text-xs text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                >
-                    <option value="">Todos os coletores</option>
-                    <option
-                        v-for="collector in collectors"
-                        :key="collector.id"
-                        :value="collector.id"
+                <div class="flex items-center gap-2">
+                    <select
+                        :value="filters.collector ?? ''"
+                        @change="handleCollectorChange"
+                        aria-label="Filtrar por coletor"
+                        class="h-9 min-w-0 flex-1 rounded border border-border bg-card px-3 text-[13px] text-foreground focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none sm:flex-initial"
                     >
-                        {{ collector.name }}
-                    </option>
-                </select>
+                        <option value="">Todos os coletores</option>
+                        <option
+                            v-for="collector in collectors"
+                            :key="collector.id"
+                            :value="collector.id"
+                        >
+                            {{ collector.name }}
+                        </option>
+                    </select>
 
-                <a
-                    :href="exportUrl"
-                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                    <Download class="size-3.5" />
-                    Exportar CSV
-                </a>
+                    <a
+                        :href="exportUrl"
+                        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-muted"
+                    >
+                        <Download class="size-3.5" aria-hidden="true" />
+                        <span class="sm:hidden">CSV</span>
+                        <span class="hidden sm:inline">Exportar CSV</span>
+                    </a>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div class="grid gap-4 md:grid-cols-3">
-            <div
-                class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5"
+        <section class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
+            <article
+                class="flex h-full flex-col justify-between gap-3 rounded-md border border-border bg-card p-5"
             >
                 <div class="flex items-center justify-between gap-2">
-                    <p class="text-xs font-medium text-muted-foreground">
-                        NPS geral
-                    </p>
+                    <span class="text-xs font-medium text-muted-foreground">
+                        {{ isAdmin ? 'NPS geral' : 'Seu NPS' }}
+                    </span>
                     <span
-                        class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
+                        class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
                         :class="zoneBadgeClass"
                     >
                         {{ scoreZoneLabel }}
                     </span>
                 </div>
-                <p
-                    class="font-display text-4xl font-bold tracking-tight tabular-nums"
-                    :class="scoreTone"
-                >
-                    {{ summary.score ?? '—' }}
-                </p>
-            </div>
+                <div class="flex items-baseline gap-3">
+                    <span
+                        class="font-display text-[32px] leading-none font-bold tracking-tight tabular-nums md:text-[40px]"
+                        :class="scoreTone"
+                    >
+                        {{ summary.score ?? '—' }}
+                    </span>
+                </div>
+            </article>
 
-            <div
-                class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5"
+            <article
+                class="flex h-full flex-col justify-between gap-3 rounded-md border border-border bg-card p-5"
             >
-                <p class="text-xs font-medium text-muted-foreground">
-                    Total de respostas
-                </p>
-                <div>
-                    <p
-                        class="font-display text-4xl font-bold tracking-tight tabular-nums"
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-muted-foreground">
+                        Total de respostas
+                    </span>
+                    <MessageSquare
+                        class="size-4 text-primary"
+                        aria-hidden="true"
+                    />
+                </div>
+                <div class="flex flex-col gap-1">
+                    <span
+                        class="font-display text-[32px] leading-none font-bold tracking-tight text-foreground tabular-nums md:text-[40px]"
                     >
                         {{ summary.total }}
-                    </p>
-                    <p class="mt-1 text-xs text-muted-foreground tabular-nums">
+                    </span>
+                    <p class="text-[13px] text-muted-foreground tabular-nums">
                         {{ summary.promoters }} promotores ·
                         {{ summary.passives }} neutros ·
                         {{ summary.detractors }} detratores
                     </p>
                 </div>
-            </div>
+            </article>
 
-            <div
-                class="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5"
+            <article
+                class="flex h-full flex-col justify-between gap-3 rounded-md border border-border bg-card p-5"
             >
-                <p class="text-xs font-medium text-muted-foreground">
-                    Distribuição das notas
-                </p>
-                <div>
+                <span class="text-xs font-medium text-muted-foreground">
+                    {{ isAdmin ? 'Distribuição das notas' : 'Distribuição' }}
+                </span>
+                <div class="flex flex-col gap-3">
                     <div
                         class="flex h-3 w-full overflow-hidden rounded-full bg-muted"
                     >
                         <div
                             v-if="summary.promoters_percentage > 0"
-                            class="bg-[#006A61] dark:bg-[#6BD8CB]"
+                            class="h-full bg-[#006A61] dark:bg-[#6BD8CB]"
                             :style="{
                                 width: `${summary.promoters_percentage}%`,
                             }"
                         />
                         <div
                             v-if="summary.passives_percentage > 0"
-                            class="bg-[#9A4D00] dark:bg-[#FFB77C]"
+                            class="h-full bg-[#9A4D00] dark:bg-[#FFB77C]"
                             :style="{
                                 width: `${summary.passives_percentage}%`,
                             }"
                         />
                         <div
                             v-if="summary.detractors_percentage > 0"
-                            class="bg-[#BA1A1A] dark:bg-[#FFB4AB]"
+                            class="h-full bg-[#BA1A1A] dark:bg-[#FFB4AB]"
                             :style="{
                                 width: `${summary.detractors_percentage}%`,
                             }"
                         />
                     </div>
-                    <div
-                        class="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums"
-                    >
-                        <div>
+                    <div class="grid grid-cols-3 gap-2 tabular-nums">
+                        <div class="flex flex-col">
                             <span
-                                class="font-medium text-[#006A61] dark:text-[#6BD8CB]"
-                                >Promotores</span
+                                class="text-xs font-medium text-[#006A61] dark:text-[#6BD8CB]"
                             >
-                            <p class="text-sm font-semibold">
-                                {{ summary.promoters_percentage }}%
-                            </p>
+                                Promotores
+                            </span>
+                            <span
+                                class="font-display text-base font-semibold text-foreground"
+                            >
+                                {{
+                                    formatPercentage(
+                                        summary.promoters_percentage,
+                                    )
+                                }}
+                            </span>
                         </div>
-                        <div>
+                        <div class="flex flex-col">
                             <span
-                                class="font-medium text-[#9A4D00] dark:text-[#FFB77C]"
-                                >Neutros</span
+                                class="text-xs font-medium text-[#9A4D00] dark:text-[#FFB77C]"
                             >
-                            <p class="text-sm font-semibold">
-                                {{ summary.passives_percentage }}%
-                            </p>
+                                Neutros
+                            </span>
+                            <span
+                                class="font-display text-base font-semibold text-foreground"
+                            >
+                                {{
+                                    formatPercentage(
+                                        summary.passives_percentage,
+                                    )
+                                }}
+                            </span>
                         </div>
-                        <div>
+                        <div class="flex flex-col">
                             <span
-                                class="font-medium text-[#BA1A1A] dark:text-[#FFB4AB]"
-                                >Detratores</span
+                                class="text-xs font-medium text-[#BA1A1A] dark:text-[#FFB4AB]"
                             >
-                            <p class="text-sm font-semibold">
-                                {{ summary.detractors_percentage }}%
-                            </p>
+                                Detratores
+                            </span>
+                            <span
+                                class="font-display text-base font-semibold text-foreground"
+                            >
+                                {{
+                                    formatPercentage(
+                                        summary.detractors_percentage,
+                                    )
+                                }}
+                            </span>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
+            </article>
+        </section>
 
-        <div class="rounded-lg border border-border bg-card p-5">
+        <article
+            class="flex flex-col gap-4 rounded-md border border-border bg-card p-5"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-base font-semibold">Evolução do NPS</h2>
-                    <p class="text-xs text-muted-foreground">
-                        Saldo entre promotores e detratores no período
+                    <h2
+                        class="font-display text-base font-semibold text-foreground"
+                    >
+                        Evolução diária do NPS
+                    </h2>
+                    <p class="text-[13px] text-muted-foreground">
+                        Saldo entre promotores e detratores nos últimos
+                        {{ filters.period }} dias
                     </p>
                 </div>
                 <div
@@ -423,205 +517,386 @@ function formatDate(iso: string | null): string {
                     <span class="inline-flex items-center gap-1.5">
                         <span
                             class="size-2.5 rounded-xs bg-[#006A61] dark:bg-[#6BD8CB]"
+                            aria-hidden="true"
                         />
                         Positivo
                     </span>
                     <span class="inline-flex items-center gap-1.5">
                         <span
                             class="size-2.5 rounded-xs bg-[#BA1A1A] dark:bg-[#FFB4AB]"
+                            aria-hidden="true"
                         />
                         Negativo
                     </span>
                 </div>
             </div>
-            <div v-if="series.length > 0" class="mt-4">
-                <NpsSeriesChart :series="series" />
-            </div>
-            <p v-else class="mt-4 text-sm text-muted-foreground">
+
+            <NpsSeriesChart v-if="series.length > 0" :series="series" />
+            <p v-else class="text-sm text-muted-foreground">
                 Nenhuma resposta registrada neste período.
             </p>
-        </div>
+        </article>
 
-        <div
-            class="grid gap-4"
-            :class="isAdmin ? 'lg:grid-cols-2' : 'grid-cols-1'"
-        >
-            <div class="rounded-lg border border-border bg-card p-5">
-                <h2 class="text-base font-semibold">Por coletor</h2>
-                <div v-if="byCollector.length > 0" class="mt-3 overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr
-                                class="border-b border-border text-left text-xs text-muted-foreground"
-                            >
-                                <th class="pb-2 font-medium">Coletor</th>
-                                <th class="pb-2 text-right font-medium">
-                                    Respostas
-                                </th>
-                                <th class="pb-2 text-right font-medium">NPS</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border/60 tabular-nums">
-                            <tr v-for="item in byCollector" :key="item.id">
-                                <td class="py-2.5 font-medium">
-                                    {{ item.name }}
-                                </td>
-                                <td
-                                    class="py-2.5 text-right text-muted-foreground"
-                                >
-                                    {{ item.total }}
-                                </td>
-                                <td
-                                    class="py-2.5 text-right font-semibold"
-                                    :class="npsBadgeClass(item.score)"
-                                >
-                                    {{ item.score ?? '—' }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p v-else class="mt-3 text-sm text-muted-foreground">
-                    Sem respostas por coletor no período.
-                </p>
-            </div>
-
-            <div
-                v-if="isAdmin"
-                class="rounded-lg border border-border bg-card p-5"
+        <template v-if="isAdmin">
+            <section
+                class="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2"
             >
-                <h2 class="text-base font-semibold">Por atendente</h2>
-                <div v-if="byAttendant.length > 0" class="mt-3 overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr
-                                class="border-b border-border text-left text-xs text-muted-foreground"
+                <article
+                    class="flex h-full flex-col gap-4 rounded-md border border-border bg-card p-5"
+                >
+                    <div class="flex items-center justify-between">
+                        <h2
+                            class="font-display text-base font-semibold text-foreground"
+                        >
+                            Por coletor
+                        </h2>
+                        <span class="text-xs font-medium text-muted-foreground">
+                            {{ byCollector.length }}
+                            {{ byCollector.length === 1 ? 'ativo' : 'ativos' }}
+                        </span>
+                    </div>
+
+                    <div
+                        v-if="byCollector.length > 0"
+                        class="flex flex-col divide-y divide-border/60"
+                    >
+                        <div
+                            v-for="item in byCollector"
+                            :key="item.id"
+                            class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                        >
+                            <div class="flex min-w-0 items-center gap-2.5">
+                                <span
+                                    class="size-2.5 shrink-0 rounded-full"
+                                    :class="collectorDotClass(item.score)"
+                                    aria-hidden="true"
+                                />
+                                <div class="min-w-0">
+                                    <p
+                                        class="truncate text-sm font-semibold text-foreground"
+                                    >
+                                        {{ item.name }}
+                                    </p>
+                                    <p
+                                        class="text-[13px] text-muted-foreground tabular-nums"
+                                    >
+                                        {{ formatResponsesCount(item.total) }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <span
+                                class="shrink-0 rounded-full px-3 py-1 font-mono text-xs font-medium tabular-nums"
+                                :class="npsPillClass(item.score)"
                             >
-                                <th class="pb-2 font-medium">Atendente</th>
-                                <th class="pb-2 font-medium">Código</th>
-                                <th class="pb-2 text-right font-medium">
-                                    Respostas
-                                </th>
-                                <th class="pb-2 text-right font-medium">NPS</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border/60 tabular-nums">
-                            <tr v-for="item in byAttendant" :key="item.id">
-                                <td class="py-2.5 font-medium">
-                                    {{ item.name }}
-                                </td>
-                                <td
-                                    class="py-2.5 font-mono text-xs text-muted-foreground"
+                                NPS {{ item.score ?? '—' }}
+                            </span>
+                        </div>
+                    </div>
+                    <p v-else class="text-sm text-muted-foreground">
+                        Sem respostas por coletor no período.
+                    </p>
+                </article>
+
+                <article
+                    class="flex h-full flex-col gap-4 rounded-md border border-border bg-card p-5"
+                >
+                    <div class="flex items-center justify-between">
+                        <h2
+                            class="font-display text-base font-semibold text-foreground"
+                        >
+                            Por atendente
+                        </h2>
+                        <span class="text-xs font-medium text-muted-foreground">
+                            Ranking do período
+                        </span>
+                    </div>
+
+                    <div
+                        v-if="byAttendant.length > 0"
+                        class="flex flex-col divide-y divide-border/60"
+                    >
+                        <div
+                            v-for="item in byAttendant"
+                            :key="item.id"
+                            class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                        >
+                            <div class="flex min-w-0 items-center gap-2.5">
+                                <span
+                                    class="shrink-0 rounded bg-muted px-2 py-1 font-mono text-xs font-medium text-foreground"
                                 >
                                     {{ item.code ?? '—' }}
-                                </td>
-                                <td
-                                    class="py-2.5 text-right text-muted-foreground"
-                                >
-                                    {{ item.total }}
-                                </td>
-                                <td
-                                    class="py-2.5 text-right font-semibold"
-                                    :class="npsBadgeClass(item.score)"
-                                >
-                                    {{ item.score ?? '—' }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p v-else class="mt-3 text-sm text-muted-foreground">
-                    Nenhuma avaliação vinculada a atendentes no período.
-                </p>
-            </div>
-        </div>
+                                </span>
+                                <div class="min-w-0">
+                                    <p
+                                        class="truncate text-sm font-semibold text-foreground"
+                                    >
+                                        {{ item.name }}
+                                    </p>
+                                    <p
+                                        class="text-[13px] text-muted-foreground tabular-nums"
+                                    >
+                                        {{ formatResponsesCount(item.total) }}
+                                    </p>
+                                </div>
+                            </div>
 
-        <div class="rounded-lg border border-border bg-card p-5">
-            <div class="flex items-center justify-between gap-2">
-                <h2 class="text-base font-semibold">
-                    Últimos comentários ({{ comments.total }})
-                </h2>
-
-                <label
-                    class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground select-none"
-                >
-                    <input
-                        type="checkbox"
-                        :checked="filters.detractors_only"
-                        @change="
-                            applyFilters({
-                                detractors_only: !filters.detractors_only,
-                            })
-                        "
-                        class="size-3.5 rounded border-border accent-primary"
-                    />
-                    Só detratores
-                </label>
-            </div>
-
-            <div
-                v-if="comments.data.length > 0"
-                class="mt-4 divide-y divide-border/60"
-            >
-                <div
-                    v-for="item in comments.data"
-                    :key="item.id"
-                    class="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                    <span
-                        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums"
-                        :class="responseScoreBadgeClass(item.score)"
-                    >
-                        {{ item.score }}
-                    </span>
-
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm">{{ item.comment }}</p>
-                        <p
-                            class="mt-1 text-xs text-muted-foreground tabular-nums"
-                        >
-                            <span>{{ item.collector_name }}</span>
-                            <span v-if="item.attendant_name">
-                                · {{ item.attendant_name }}
+                            <span
+                                class="shrink-0 rounded-full px-3 py-1 font-mono text-xs font-medium tabular-nums"
+                                :class="npsPillClass(item.score)"
+                            >
+                                NPS {{ item.score ?? '—' }}
                             </span>
-                            <span> · {{ formatDate(item.created_at) }}</span>
+                        </div>
+                    </div>
+                    <p v-else class="text-sm text-muted-foreground">
+                        Nenhuma avaliação vinculada a atendentes no período.
+                    </p>
+                </article>
+            </section>
+
+            <article
+                class="flex flex-col gap-4 rounded-md border border-border bg-card p-5"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2
+                            class="font-display text-base font-semibold text-foreground"
+                        >
+                            Últimos comentários ({{ comments.total }})
+                        </h2>
+                        <p class="text-[13px] text-muted-foreground">
+                            Feedbacks abertos enviados junto com a nota
                         </p>
                     </div>
+
+                    <label
+                        class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground select-none"
+                    >
+                        <input
+                            type="checkbox"
+                            :checked="filters.detractors_only"
+                            @change="
+                                applyFilters({
+                                    detractors_only: !filters.detractors_only,
+                                })
+                            "
+                            class="size-4 rounded-xs border-border bg-card text-primary accent-primary"
+                        />
+                        Só detratores
+                    </label>
                 </div>
-            </div>
 
-            <p v-else class="mt-4 text-sm text-muted-foreground">
-                Nenhum comentário encontrado para os filtros selecionados.
-            </p>
+                <div
+                    v-if="comments.data.length > 0"
+                    class="flex flex-col divide-y divide-border/60"
+                >
+                    <div
+                        v-for="item in comments.data"
+                        :key="item.id"
+                        class="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                        <span
+                            class="inline-flex size-8 shrink-0 items-center justify-center rounded font-mono text-xs font-medium tabular-nums"
+                            :class="responseScoreBadgeClass(item.score)"
+                        >
+                            {{ item.score }}
+                        </span>
 
-            <div
-                v-if="comments.last_page > 1"
-                class="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground"
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm text-foreground">
+                                {{ item.comment }}
+                            </p>
+                            <p
+                                class="mt-0.5 text-[13px] text-muted-foreground tabular-nums"
+                            >
+                                <span>{{ item.collector_name }}</span>
+                                <span v-if="item.attendant_name">
+                                    · {{ item.attendant_name }}
+                                </span>
+                                <span>
+                                    · {{ formatDate(item.created_at) }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <p v-else class="text-sm text-muted-foreground">
+                    Nenhum comentário encontrado para os filtros selecionados.
+                </p>
+
+                <footer
+                    v-if="comments.last_page > 1"
+                    class="flex items-center justify-between border-t border-border/60 pt-3 text-[13px] text-muted-foreground"
+                >
+                    <span class="tabular-nums">
+                        Página {{ comments.current_page }} de
+                        {{ comments.last_page }}
+                    </span>
+
+                    <div class="flex items-center gap-2">
+                        <Link
+                            v-if="comments.prev_page_url"
+                            :href="comments.prev_page_url"
+                            preserve-scroll
+                            class="rounded border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            Anterior
+                        </Link>
+                        <Link
+                            v-if="comments.next_page_url"
+                            :href="comments.next_page_url"
+                            preserve-scroll
+                            class="rounded border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            Próxima página
+                        </Link>
+                    </div>
+                </footer>
+            </article>
+        </template>
+
+        <section
+            v-else
+            class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12"
+        >
+            <article
+                class="flex flex-col gap-4 rounded-md border border-border bg-card p-5 lg:col-span-4"
             >
-                <span class="tabular-nums">
-                    Página {{ comments.current_page }} de
-                    {{ comments.last_page }}
-                </span>
+                <h2
+                    class="font-display text-base font-semibold text-foreground"
+                >
+                    Por coletor
+                </h2>
 
-                <div class="flex items-center gap-2">
-                    <Link
-                        v-if="comments.prev_page_url"
-                        :href="comments.prev_page_url"
-                        preserve-scroll
-                        class="rounded-md border border-border px-2.5 py-1 text-foreground hover:bg-muted"
+                <div
+                    v-if="byCollector.length > 0"
+                    class="flex flex-col divide-y divide-border/60"
+                >
+                    <div
+                        v-for="item in byCollector"
+                        :key="item.id"
+                        class="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                     >
-                        Anterior
-                    </Link>
-                    <Link
-                        v-if="comments.next_page_url"
-                        :href="comments.next_page_url"
-                        preserve-scroll
-                        class="rounded-md border border-border px-2.5 py-1 text-foreground hover:bg-muted"
-                    >
-                        Próxima
-                    </Link>
+                        <div class="min-w-0">
+                            <p
+                                class="truncate text-sm font-semibold text-foreground"
+                            >
+                                {{ item.name }}
+                            </p>
+                            <p
+                                class="text-[13px] text-muted-foreground tabular-nums"
+                            >
+                                {{ formatResponsesCount(item.total) }}
+                            </p>
+                        </div>
+
+                        <span
+                            class="shrink-0 rounded-full px-3 py-1 font-mono text-xs font-medium tabular-nums"
+                            :class="npsPillClass(item.score)"
+                        >
+                            NPS {{ item.score ?? '—' }}
+                        </span>
+                    </div>
                 </div>
-            </div>
-        </div>
+                <p v-else class="text-sm text-muted-foreground">
+                    Sem respostas por coletor no período.
+                </p>
+            </article>
+
+            <article
+                class="flex flex-col gap-4 rounded-md border border-border bg-card p-5 lg:col-span-8"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2
+                        class="font-display text-base font-semibold text-foreground"
+                    >
+                        Últimos comentários ({{ comments.total }})
+                    </h2>
+
+                    <label
+                        class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground select-none"
+                    >
+                        <input
+                            type="checkbox"
+                            :checked="filters.detractors_only"
+                            @change="
+                                applyFilters({
+                                    detractors_only: !filters.detractors_only,
+                                })
+                            "
+                            class="size-4 rounded-xs border-border bg-card text-primary accent-primary"
+                        />
+                        Só detratores
+                    </label>
+                </div>
+
+                <div
+                    v-if="comments.data.length > 0"
+                    class="flex flex-col divide-y divide-border/60"
+                >
+                    <div
+                        v-for="item in comments.data"
+                        :key="item.id"
+                        class="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                        <span
+                            class="inline-flex size-8 shrink-0 items-center justify-center rounded font-mono text-xs font-medium tabular-nums"
+                            :class="responseScoreBadgeClass(item.score)"
+                        >
+                            {{ item.score }}
+                        </span>
+
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm text-foreground">
+                                {{ item.comment }}
+                            </p>
+                            <p
+                                class="mt-0.5 text-[13px] text-muted-foreground tabular-nums"
+                            >
+                                <span>{{ item.collector_name }}</span>
+                                <span>
+                                    · {{ formatDate(item.created_at) }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <p v-else class="text-sm text-muted-foreground">
+                    Nenhum comentário encontrado para os filtros selecionados.
+                </p>
+
+                <footer
+                    v-if="comments.last_page > 1"
+                    class="flex items-center justify-between border-t border-border/60 pt-3 text-[13px] text-muted-foreground"
+                >
+                    <span class="tabular-nums">
+                        Página {{ comments.current_page }} de
+                        {{ comments.last_page }}
+                    </span>
+
+                    <div class="flex items-center gap-2">
+                        <Link
+                            v-if="comments.prev_page_url"
+                            :href="comments.prev_page_url"
+                            preserve-scroll
+                            class="rounded border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            Anterior
+                        </Link>
+                        <Link
+                            v-if="comments.next_page_url"
+                            :href="comments.next_page_url"
+                            preserve-scroll
+                            class="rounded border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            Próxima página
+                        </Link>
+                    </div>
+                </footer>
+            </article>
+        </section>
     </div>
 </template>
