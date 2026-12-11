@@ -27,6 +27,12 @@ class StoreResponseRequest extends FormRequest
             'comment' => ['nullable', 'string', 'max:1000'],
             'source' => ['nullable', 'string', 'max:100'],
             'attendant_code' => ['nullable', 'string', 'max:20'],
+            'client_created_at' => [
+                'nullable',
+                'date',
+                'after_or_equal:'.now()->subDays(30)->toDateString(),
+                'before_or_equal:'.now()->addMinutes(5)->toIso8601String(),
+            ],
             'attendant_id' => [
                 'nullable',
                 'integer',

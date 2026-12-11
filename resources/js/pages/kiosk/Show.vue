@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { Check, Maximize2, Minimize2, UserCheck } from '@lucide/vue';
+import { Head } from '@inertiajs/vue3';
+import {
+    Check,
+    Maximize2,
+    Minimize2,
+    RefreshCw,
+    UserCheck,
+    WifiOff,
+} from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { store as kioskStore } from '@/routes/kiosk';
+import { useOfflineQueue } from '@/composables/useOfflineQueue';
 
 type Step = 'score' | 'attendant' | 'comment' | 'thanks';
 type AttendantMode = 'none' | 'ask' | 'code' | 'fixed';
@@ -34,19 +41,20 @@ const shiftCodeInput = ref('');
 const shiftCodeError = ref('');
 const shiftAttendant = ref<Attendant | null>(null);
 
+const selectedScore = ref<number | null>(null);
+const selectedAttendantId = ref<number | null>(null);
+const comment = ref('');
+const submitting = ref(false);
+const submitError = ref('');
+const savedOffline = ref(false);
+
+const { isOnline, syncing, pendingCount, sendOrQueue, flush } = useOfflineQueue(
+    props.collector.token,
+);
+
 let idleTimer: number | null = null;
 let resetTimer: number | null = null;
 let wakeLock: WakeLockSentinel | null = null;
-
-const form = useForm<{
-    score: number | null;
-    attendant_id: number | null;
-    comment: string;
-}>({
-    score: null,
-    attendant_id: null,
-    comment: '',
-});
 
 const scores = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const isLocked = computed(
@@ -76,8 +84,11 @@ function clearTimers(): void {
 
 function resetSurvey(): void {
     clearTimers();
-    form.reset();
-    form.clearErrors();
+    selectedScore.value = null;
+    selectedAttendantId.value = null;
+    comment.value = '';
+    submitError.value = '';
+    savedOffline.value = false;
     step.value = 'score';
 }
 
@@ -93,12 +104,12 @@ function scheduleIdleReset(): void {
 }
 
 function selectScore(value: number): void {
-    form.score = value;
+    selectedScore.value = value;
     step.value = shouldAskAttendant.value ? 'attendant' : 'comment';
 }
 
 function selectAttendant(attendantId: number | null): void {
-    form.attendant_id = attendantId;
+    selectedAttendantId.value = attendantId;
     step.value = 'comment';
 }
 
@@ -113,23 +124,36 @@ function goBack(): void {
     }
 }
 
-function submit(): void {
-    if (form.processing || form.score === null) {
+async function submit(): Promise<void> {
+    if (submitting.value || selectedScore.value === null) {
         return;
     }
 
-    if (props.collector.attendant_mode === 'code') {
-        form.attendant_id = shiftAttendant.value?.id ?? null;
-    }
+    submitting.value = true;
+    submitError.value = '';
 
-    form.post(kioskStore(props.collector.token).url, {
-        preserveScroll: true,
-        onSuccess: () => {
-            clearTimers();
-            step.value = 'thanks';
-            resetTimer = window.setTimeout(resetSurvey, 4_000);
-        },
-    });
+    const attendantId =
+        props.collector.attendant_mode === 'code'
+            ? (shiftAttendant.value?.id ?? null)
+            : selectedAttendantId.value;
+
+    try {
+        const result = await sendOrQueue({
+            score: selectedScore.value,
+            attendant_id: attendantId,
+            comment: comment.value.trim() || null,
+        });
+
+        clearTimers();
+        savedOffline.value = result.queued;
+        step.value = 'thanks';
+        resetTimer = window.setTimeout(resetSurvey, 4_000);
+    } catch {
+        submitError.value =
+            'Não foi possível enviar a avaliação. Tente novamente.';
+    } finally {
+        submitting.value = false;
+    }
 }
 
 function openShiftDialog(): void {
@@ -269,7 +293,31 @@ onUnmounted(() => {
                 <span>{{ collector.name }}</span>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <span
+                    v-if="!isOnline"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300"
+                >
+                    <WifiOff class="size-3.5" />
+                    Sem conexão
+                </span>
+
+                <button
+                    v-if="pendingCount > 0"
+                    type="button"
+                    @click="flush"
+                    :disabled="syncing || !isOnline"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground tabular-nums hover:bg-muted disabled:opacity-60"
+                    title="Sincronizar avaliações pendentes"
+                >
+                    <RefreshCw
+                        class="size-3.5"
+                        :class="{ 'animate-spin': syncing }"
+                    />
+                    {{ pendingCount }}
+                    {{ pendingCount === 1 ? 'pendente' : 'pendentes' }}
+                </button>
+
                 <button
                     v-if="collector.attendant_mode === 'code' && shiftAttendant"
                     type="button"
@@ -431,18 +479,25 @@ onUnmounted(() => {
                 <p class="mt-2 text-center text-sm text-muted-foreground">
                     Opcional · Nota selecionada:
                     <span class="font-semibold text-foreground tabular-nums">{{
-                        form.score
+                        selectedScore
                     }}</span>
                 </p>
 
                 <form @submit.prevent="submit" class="mt-6 space-y-4">
                     <textarea
-                        v-model="form.comment"
+                        v-model="comment"
                         rows="4"
                         maxlength="1000"
                         placeholder="Conte rapidamente como foi sua experiência..."
                         class="w-full rounded-xl border border-border bg-card p-4 text-base text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
                     />
+
+                    <p
+                        v-if="submitError"
+                        class="text-sm font-medium text-rose-600"
+                    >
+                        {{ submitError }}
+                    </p>
 
                     <div class="flex items-center justify-between gap-3">
                         <button
@@ -455,14 +510,12 @@ onUnmounted(() => {
 
                         <button
                             type="submit"
-                            :disabled="form.processing"
+                            :disabled="submitting"
                             class="rounded-xl px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                             :style="{ backgroundColor: 'var(--kiosk-accent)' }"
                         >
                             {{
-                                form.processing
-                                    ? 'Enviando...'
-                                    : 'Enviar avaliação'
+                                submitting ? 'Enviando...' : 'Enviar avaliação'
                             }}
                         </button>
                     </div>
@@ -483,7 +536,11 @@ onUnmounted(() => {
                     Obrigado pela sua avaliação!
                 </h1>
                 <p class="mt-2 text-sm text-muted-foreground">
-                    A tela voltará ao início em instantes.
+                    {{
+                        savedOffline
+                            ? 'Sem conexão no momento — avaliação salva no aparelho para envio automático.'
+                            : 'A tela voltará ao início em instantes.'
+                    }}
                 </p>
 
                 <button
