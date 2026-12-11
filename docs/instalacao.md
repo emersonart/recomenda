@@ -43,12 +43,15 @@ Em produção, aponte seu servidor web (Nginx, Caddy ou Apache) para a pasta `pu
 
 ## Variáveis de ambiente principais
 
-| Variável                     | Padrão                  | Descrição                                       |
-| ---------------------------- | ----------------------- | ----------------------------------------------- |
-| `APP_URL`                    | `http://localhost:8000` | URL base usada nos links dos totens             |
-| `APP_TIMEZONE`               | `America/Sao_Paulo`     | Fuso usado no agrupamento por período           |
-| `REQUIRE_EMAIL_VERIFICATION` | `false`                 | Exige confirmação de e-mail ao entrar no painel |
-| `DB_CONNECTION`              | `sqlite`                | Banco de dados (`sqlite`, `mysql` ou `pgsql`)   |
+| Variável                     | Padrão                  | Descrição                                               |
+| ---------------------------- | ----------------------- | ------------------------------------------------------- |
+| `APP_URL`                    | `http://localhost:8000` | URL base usada nos links dos totens                     |
+| `APP_TIMEZONE`               | `America/Sao_Paulo`     | Fuso usado no agrupamento por período                   |
+| `REQUIRE_EMAIL_VERIFICATION` | `false`                 | Exige confirmação de e-mail ao entrar no painel         |
+| `DB_CONNECTION`              | `sqlite`                | Banco de dados (`sqlite`, `mysql` ou `pgsql`)           |
+| `RECOMENDA_PRIMARY_COLOR`    | `#2563EB`               | Cor primária da marca nos botões e destaques            |
+| `RECOMENDA_SECONDARY_COLOR`  | `#0D9488`               | Cor secundária usada em indicadores positivos e badges  |
+| `RECOMENDA_DEFAULT_THEME`    | `system`                | Tema inicial da interface (`light`, `dark` ou `system`) |
 
 Para usar MySQL ou PostgreSQL, ajuste `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` no `.env` antes de rodar `php artisan migrate`.
 
