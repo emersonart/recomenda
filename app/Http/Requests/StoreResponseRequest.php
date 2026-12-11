@@ -26,6 +26,7 @@ class StoreResponseRequest extends FormRequest
             'score' => ['required', 'integer', 'between:0,10'],
             'comment' => ['nullable', 'string', 'max:1000'],
             'source' => ['nullable', 'string', 'max:100'],
+            'attendant_code' => ['nullable', 'string', 'max:20'],
             'attendant_id' => [
                 'nullable',
                 'integer',

@@ -35,7 +35,8 @@ type CollectorItem = {
     fixed_attendant_id: number | null;
     fixed_attendant_name: string | null;
     token: string;
-    public_url: string;
+    public_url: string | null;
+    script_url: string;
     active: boolean;
     responses_count: number;
 };
@@ -178,6 +179,10 @@ function openQrModal(collector: CollectorItem): void {
 }
 
 async function copyUrl(collector: CollectorItem): Promise<void> {
+    if (!collector.public_url) {
+        return;
+    }
+
     await navigator.clipboard.writeText(collector.public_url);
     copiedId.value = collector.id;
     window.setTimeout(() => {

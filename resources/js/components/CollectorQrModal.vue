@@ -22,7 +22,7 @@ type AttendantOption = {
 type CollectorQrTarget = {
     id: number;
     name: string;
-    public_url: string;
+    public_url: string | null;
 };
 
 const props = defineProps<{
@@ -40,7 +40,7 @@ const svgContent = ref('');
 const copied = ref(false);
 
 const targetUrl = computed(() => {
-    if (!props.collector) {
+    if (!props.collector?.public_url) {
         return '';
     }
 

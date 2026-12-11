@@ -41,7 +41,7 @@ class UpdateCollectorRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:120'],
-            'type' => ['required', Rule::in([CollectorType::Kiosk->value, CollectorType::Link->value])],
+            'type' => ['required', Rule::enum(CollectorType::class)],
             'question' => ['required', 'string', 'max:255'],
             'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'attendant_mode' => ['required', Rule::enum(AttendantMode::class)],

@@ -40,9 +40,12 @@ class CollectorController extends Controller
                 'fixed_attendant_id' => $collector->fixed_attendant_id,
                 'fixed_attendant_name' => $collector->fixedAttendant?->name,
                 'token' => $collector->token,
-                'public_url' => $collector->type === CollectorType::Link
-                    ? url("/c/{$collector->token}")
-                    : url("/t/{$collector->token}"),
+                'public_url' => match ($collector->type) {
+                    CollectorType::Link => url("/c/{$collector->token}"),
+                    CollectorType::Kiosk => url("/t/{$collector->token}"),
+                    CollectorType::Widget => null,
+                },
+                'script_url' => url('/widget/recomenda.js'),
                 'active' => $collector->active,
                 'responses_count' => $collector->responses_count,
             ]);
