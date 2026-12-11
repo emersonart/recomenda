@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { LayoutGrid, MonitorSmartphone, Users } from '@lucide/vue';
+import { LayoutGrid, MonitorSmartphone, Users, Webhook } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -17,6 +17,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as attendantsIndex } from '@/routes/attendants';
 import { index as collectorsIndex } from '@/routes/collectors';
+import { edit as webhooksEdit } from '@/routes/webhooks';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -42,6 +43,11 @@ const mainNavItems = computed<NavItem[]>(() => {
                 title: 'Atendentes',
                 href: attendantsIndex(),
                 icon: Users,
+            },
+            {
+                title: 'Webhooks',
+                href: webhooksEdit(),
+                icon: Webhook,
             },
         );
     }

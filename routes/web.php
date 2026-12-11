@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\LinkCollectorController;
 use App\Http\Controllers\ResponseExportController;
+use App\Http\Controllers\WebhookSettingsController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('attendants', [AttendantController::class, 'index'])->name('attendants.index');
         Route::post('attendants', [AttendantController::class, 'store'])->name('attendants.store');
         Route::patch('attendants/{attendant}', [AttendantController::class, 'update'])->name('attendants.update');
+
+        Route::get('webhooks', [WebhookSettingsController::class, 'edit'])->name('webhooks.edit');
+        Route::patch('webhooks', [WebhookSettingsController::class, 'update'])->name('webhooks.update');
+        Route::post('webhooks/test', [WebhookSettingsController::class, 'test'])->name('webhooks.test');
     });
 });
 
