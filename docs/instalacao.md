@@ -52,6 +52,25 @@ Em produção, aponte seu servidor web (Nginx, Caddy ou Apache) para a pasta `pu
 
 Para usar MySQL ou PostgreSQL, ajuste `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` no `.env` antes de rodar `php artisan migrate`.
 
+## Docker (self-host)
+
+O `compose.yaml` sobe a aplicação web (`app`) e o worker de fila para webhooks (`worker`) usando SQLite persistido no volume `recomenda_data`.
+
+1. Copie `.env.example` para `.env`, ajuste `APP_URL` e gere uma `APP_KEY` (por exemplo com `php artisan key:generate --show` ou `openssl rand -base64 32` precedido de `base64:`).
+2. Suba os containers:
+
+```bash
+docker compose up -d --build
+```
+
+3. Crie a organização e o administrador inicial:
+
+```bash
+docker compose exec app php artisan recomenda:install
+```
+
+Por padrão a aplicação responde na porta `8080` (ajustável via `APP_PORT` no `.env`).
+
 ## Verificações
 
 Para rodar formatação, análise estática, checagem de tipos e testes:
