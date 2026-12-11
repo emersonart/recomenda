@@ -5,7 +5,6 @@ import { usePasskeyVerify } from '@laravel/passkeys/vue';
 import { KeyRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
@@ -41,16 +40,16 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <Button
                 type="button"
                 variant="outline"
-                class="w-full"
+                class="w-full border-border bg-muted text-foreground hover:bg-accent"
                 @click="verify"
                 :disabled="isLoading"
             >
                 <Spinner v-if="isLoading" />
-                <KeyRound v-else class="h-4 w-4" />
+                <KeyRound v-else class="size-4 text-primary" />
                 {{
                     isLoading
-                        ? (props.loadingLabel ?? 'Authenticating...')
-                        : (props.label ?? 'Sign in with a passkey')
+                        ? (props.loadingLabel ?? 'Autenticando...')
+                        : (props.label ?? 'Entrar com passkey')
                 }}
             </Button>
 
@@ -59,15 +58,12 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             </div>
         </div>
 
-        <div class="relative my-6">
-            <div class="absolute inset-0 flex items-center">
-                <Separator class="w-full" />
-            </div>
-            <div class="relative flex justify-center text-xs uppercase">
-                <span class="bg-background px-2 text-muted-foreground">
-                    {{ props.separator ?? 'Or continue with email' }}
-                </span>
-            </div>
+        <div class="my-5 flex items-center gap-3" role="separator">
+            <div class="h-px flex-1 bg-border" />
+            <span class="text-xs font-medium text-muted-foreground">
+                {{ props.separator ?? 'ou continue com e-mail' }}
+            </span>
+            <div class="h-px flex-1 bg-border" />
         </div>
     </div>
 </template>

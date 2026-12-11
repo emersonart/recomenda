@@ -33,14 +33,14 @@ function toggleTheme(): void {
                     style="background-color: var(--brand-secondary)"
                     aria-hidden="true"
                 />
-                <span class="font-mono">Recomenda</span>
+                <span class="font-mono">RECOMENDA_THEME</span>
                 <span class="inline-flex items-center gap-1" aria-hidden="true">
                     <span
-                        class="size-2.5 rounded-xs border border-border"
+                        class="size-3 rounded-xs border border-border"
                         style="background-color: var(--brand-primary)"
                     />
                     <span
-                        class="size-2.5 rounded-xs border border-border"
+                        class="size-3 rounded-xs border border-border"
                         style="background-color: var(--brand-secondary)"
                     />
                 </span>
@@ -60,24 +60,33 @@ function toggleTheme(): void {
             </button>
         </header>
 
-        <main class="my-auto flex w-full items-center justify-center py-8">
+        <main class="my-auto flex w-full items-center justify-center py-6">
             <div
-                class="w-full max-w-[420px] rounded-xl border border-border bg-card p-6 sm:p-8"
+                class="w-full max-w-md rounded-md border border-border bg-card p-6"
             >
-                <div class="mb-6 flex flex-col items-center gap-3 text-center">
+                <div class="mb-6 flex flex-col items-center gap-4 text-center">
                     <Link
                         :href="home()"
-                        class="flex size-10 items-center justify-center rounded-lg text-primary-foreground"
+                        class="flex size-11 items-center justify-center rounded-md text-primary-foreground"
                         style="background-color: var(--brand-primary)"
                     >
-                        <AppLogoIcon class="size-5" />
+                        <AppLogoIcon class="size-6" />
                     </Link>
 
                     <div class="space-y-1">
-                        <h1 class="text-xl font-semibold tracking-tight">
+                        <span
+                            class="block text-xs font-medium tracking-wide text-primary uppercase"
+                        >
+                            Recomenda NPS
+                        </span>
+                        <h1
+                            class="font-display text-[22px] leading-7 font-semibold tracking-tight text-balance"
+                        >
                             {{ title }}
                         </h1>
-                        <p class="text-sm text-muted-foreground">
+                        <p
+                            class="text-[13px] text-pretty text-muted-foreground"
+                        >
                             {{ description }}
                         </p>
                     </div>
@@ -87,8 +96,8 @@ function toggleTheme(): void {
             </div>
         </main>
 
-        <footer class="text-center text-xs text-muted-foreground">
-            Pesquisa de NPS self-hosted
+        <footer class="text-center text-[13px] text-muted-foreground">
+            Recomenda • Plataforma aberta de NPS
         </footer>
     </div>
 </template>
