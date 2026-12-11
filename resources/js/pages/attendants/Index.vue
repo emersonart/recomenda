@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { Pencil, Plus } from '@lucide/vue';
+import { Pencil, UserPlus } from '@lucide/vue';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useInitials } from '@/composables/useInitials';
 import {
     index as attendantsIndex,
     store as attendantsStore,
@@ -45,6 +46,7 @@ defineOptions({
     },
 });
 
+const { getInitials } = useInitials();
 const dialogOpen = ref(false);
 const editingAttendant = ref<AttendantItem | null>(null);
 
@@ -99,39 +101,43 @@ function submit(): void {
 <template>
     <Head title="Atendentes" />
 
-    <div
-        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
-    >
-        <div class="flex items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight">Atendentes</h1>
-                <p class="text-sm text-muted-foreground">
+    <div class="flex flex-col gap-6">
+        <section
+            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+            <div class="flex flex-col gap-1">
+                <h1
+                    class="font-display text-[22px] leading-7 font-bold tracking-tight text-foreground md:text-[28px] md:leading-[34px]"
+                >
+                    Atendentes
+                </h1>
+                <p class="text-[13px] text-muted-foreground">
                     Cadastre atendentes e códigos curtos para vincular
                     avaliações no totem.
                 </p>
             </div>
 
-            <Button @click="openCreate">
-                <Plus class="size-4" />
+            <Button @click="openCreate" class="w-fit rounded font-semibold">
+                <UserPlus class="size-4" />
                 Novo atendente
             </Button>
-        </div>
+        </section>
 
-        <div
+        <article
             v-if="attendants.length > 0"
-            class="overflow-hidden rounded-lg border border-border bg-card"
+            class="overflow-hidden rounded-md border border-border bg-card"
         >
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full border-collapse text-left text-sm">
                     <thead>
                         <tr
-                            class="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground"
+                            class="border-b border-border bg-muted/60 text-xs font-medium text-muted-foreground"
                         >
-                            <th class="px-4 py-3 font-medium">Nome</th>
-                            <th class="px-4 py-3 font-medium">Código</th>
-                            <th class="px-4 py-3 font-medium">E-mail</th>
-                            <th class="px-4 py-3 font-medium">Status</th>
-                            <th class="px-4 py-3 text-right font-medium">
+                            <th class="px-5 py-3 font-medium">Atendente</th>
+                            <th class="px-5 py-3 font-medium">Código</th>
+                            <th class="px-5 py-3 font-medium">E-mail</th>
+                            <th class="px-5 py-3 font-medium">Status</th>
+                            <th class="px-5 py-3 text-right font-medium">
                                 Ações
                             </th>
                         </tr>
@@ -140,52 +146,66 @@ function submit(): void {
                         <tr
                             v-for="attendant in attendants"
                             :key="attendant.id"
-                            class="transition-colors hover:bg-muted/30"
+                            class="transition-colors duration-150 hover:bg-muted/40"
                         >
-                            <td class="px-4 py-3 font-medium">
-                                {{ attendant.name }}
+                            <td class="px-5 py-3">
+                                <div class="flex items-center gap-2.5">
+                                    <span
+                                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary"
+                                    >
+                                        {{ getInitials(attendant.name) }}
+                                    </span>
+                                    <span
+                                        class="text-sm font-semibold text-foreground"
+                                    >
+                                        {{ attendant.name }}
+                                    </span>
+                                </div>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-5 py-3">
                                 <span
-                                    class="inline-flex rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
+                                    class="inline-flex rounded bg-muted px-2 py-1 font-mono text-xs font-medium text-foreground"
                                 >
                                     {{ attendant.code }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-muted-foreground">
+                            <td class="px-5 py-3 text-muted-foreground">
                                 {{ attendant.email }}
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-5 py-3">
                                 <span
                                     class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
                                     :class="
                                         attendant.active
-                                            ? 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
+                                            ? 'bg-[#86F2E4]/60 text-[#006A61] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
                                             : 'bg-muted text-muted-foreground'
                                     "
                                 >
                                     {{ attendant.active ? 'Ativo' : 'Inativo' }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-right">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
+                            <td class="px-5 py-3 text-right">
+                                <button
+                                    type="button"
                                     @click="openEdit(attendant)"
+                                    class="inline-flex items-center gap-1.5 rounded border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                                 >
-                                    <Pencil class="size-3.5" />
+                                    <Pencil
+                                        class="size-3.5"
+                                        aria-hidden="true"
+                                    />
                                     Editar
-                                </Button>
+                                </button>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-        </div>
+        </article>
 
         <div
             v-else
-            class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground"
+            class="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground"
         >
             Nenhum atendente cadastrado ainda.
         </div>

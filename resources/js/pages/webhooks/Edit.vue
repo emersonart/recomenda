@@ -84,104 +84,139 @@ const samplePayload = JSON.stringify(
 <template>
     <Head title="Webhooks" />
 
-    <div
-        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
-    >
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight">Webhooks</h1>
-            <p class="text-sm text-muted-foreground">
-                Receba uma notificação HTTP sempre que entrar uma avaliação de
-                detrator (nota de 0 a 6).
-            </p>
-        </div>
-
-        <div class="grid gap-6 lg:grid-cols-2">
-            <form
-                @submit.prevent="submit"
-                class="space-y-5 rounded-lg border border-border bg-card p-6"
+    <div class="flex flex-col gap-6">
+        <section class="flex flex-col gap-1">
+            <h1
+                class="font-display text-[22px] leading-7 font-bold tracking-tight text-foreground md:text-[28px] md:leading-[34px]"
             >
-                <div class="grid gap-2">
-                    <Label for="webhook-url">URL do webhook</Label>
-                    <Input
-                        id="webhook-url"
-                        type="url"
-                        v-model="form.detractor_webhook_url"
-                        :placeholder="webhookUrlPlaceholder"
-                    />
-                    <InputError :message="form.errors.detractor_webhook_url" />
-                </div>
+                Webhooks
+            </h1>
+            <p class="text-[13px] text-muted-foreground">
+                Receba uma notificação HTTP em tempo real sempre que entrar uma
+                avaliação de detrator (nota de 0 a 6).
+            </p>
+        </section>
 
-                <div class="grid gap-2">
-                    <Label for="webhook-secret">
-                        Segredo HMAC-SHA256 (opcional)
-                    </Label>
-                    <Input
-                        id="webhook-secret"
-                        type="password"
-                        v-model="form.detractor_webhook_secret"
-                        :placeholder="
-                            has_secret
-                                ? 'Segredo configurado (preencha para substituir)'
-                                : 'Opcional para assinar o cabeçalho X-Recomenda-Signature'
-                        "
-                        autocomplete="new-password"
-                    />
-                    <InputError
-                        :message="form.errors.detractor_webhook_secret"
-                    />
-                </div>
-
-                <label
-                    v-if="has_secret"
-                    class="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground"
-                >
-                    <input
-                        type="checkbox"
-                        v-model="form.clear_secret"
-                        class="size-4 rounded border-border accent-primary"
-                    />
-                    Remover segredo atual
-                </label>
-
-                <div class="flex flex-wrap items-center gap-3 pt-1">
-                    <Button type="submit" :disabled="form.processing">
-                        Salvar
-                    </Button>
-
-                    <Button
-                        v-if="detractor_webhook_url"
-                        type="button"
-                        variant="outline"
-                        :disabled="testing"
-                        @click="sendTest"
+        <section class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <article
+                class="flex flex-col gap-4 rounded-md border border-border bg-card p-5 lg:col-span-6"
+            >
+                <header class="flex flex-col gap-1">
+                    <h2
+                        class="font-display text-base font-semibold text-foreground"
                     >
-                        <Send class="size-3.5" />
-                        {{ testing ? 'Enviando...' : 'Enviar teste' }}
-                    </Button>
-                </div>
-            </form>
+                        Destino da notificação
+                    </h2>
+                    <p class="text-[13px] text-muted-foreground">
+                        Configure a URL que receberá o evento POST e uma chave
+                        secreta opcional.
+                    </p>
+                </header>
 
-            <div class="space-y-3 rounded-lg border border-border bg-card p-6">
-                <h2 class="text-sm font-semibold">Formato da requisição</h2>
-                <p class="text-xs text-muted-foreground">
-                    Enviado via
-                    <code class="rounded bg-muted px-1.5 py-0.5 font-mono"
-                        >POST</code
+                <form @submit.prevent="submit" class="flex flex-col gap-4">
+                    <div class="grid gap-1.5">
+                        <Label for="webhook-url" class="text-xs"
+                            >URL do webhook</Label
+                        >
+                        <Input
+                            id="webhook-url"
+                            type="url"
+                            v-model="form.detractor_webhook_url"
+                            :placeholder="webhookUrlPlaceholder"
+                            class="rounded"
+                        />
+                        <InputError
+                            :message="form.errors.detractor_webhook_url"
+                        />
+                    </div>
+
+                    <div class="grid gap-1.5">
+                        <Label for="webhook-secret" class="text-xs">
+                            Segredo HMAC-SHA256 (opcional)
+                        </Label>
+                        <Input
+                            id="webhook-secret"
+                            type="password"
+                            v-model="form.detractor_webhook_secret"
+                            :placeholder="
+                                has_secret
+                                    ? 'Segredo configurado (preencha para substituir)'
+                                    : 'Opcional para assinar o cabeçalho X-Recomenda-Signature'
+                            "
+                            autocomplete="new-password"
+                            class="rounded"
+                        />
+                        <InputError
+                            :message="form.errors.detractor_webhook_secret"
+                        />
+                    </div>
+
+                    <label
+                        v-if="has_secret"
+                        class="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground"
                     >
-                    com
-                    <code class="rounded bg-muted px-1.5 py-0.5 font-mono"
+                        <input
+                            type="checkbox"
+                            v-model="form.clear_secret"
+                            class="size-4 rounded-xs border-border accent-primary"
+                        />
+                        Remover segredo atual
+                    </label>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                            type="submit"
+                            :disabled="form.processing"
+                            class="rounded font-semibold"
+                        >
+                            Salvar webhook
+                        </Button>
+
+                        <Button
+                            v-if="detractor_webhook_url"
+                            type="button"
+                            variant="outline"
+                            :disabled="testing"
+                            @click="sendTest"
+                            class="rounded font-semibold"
+                        >
+                            <Send class="size-3.5" />
+                            {{ testing ? 'Enviando...' : 'Enviar teste' }}
+                        </Button>
+                    </div>
+                </form>
+            </article>
+
+            <article
+                class="flex flex-col gap-3 rounded-md border border-border bg-card p-5 lg:col-span-6"
+            >
+                <header class="flex items-center justify-between gap-2">
+                    <h2
+                        class="font-display text-base font-semibold text-foreground"
+                    >
+                        Formato da requisição
+                    </h2>
+                    <span
+                        class="rounded bg-muted px-2 py-1 font-mono text-xs font-medium text-primary"
+                    >
+                        POST JSON
+                    </span>
+                </header>
+                <p class="text-[13px] text-muted-foreground">
+                    Enviado com
+                    <code class="font-mono text-xs text-foreground"
                         >X-Recomenda-Event: response.detractor</code
-                    >. Se um segredo estiver configurado, o cabeçalho
-                    <code class="rounded bg-muted px-1.5 py-0.5 font-mono"
-                        >X-Recomenda-Signature</code
                     >
-                    traz o HMAC-SHA256 em hexadecimal do corpo JSON.
+                    e assinatura HMAC opcional em
+                    <code class="font-mono text-xs text-foreground"
+                        >X-Recomenda-Signature</code
+                    >.
                 </p>
 
                 <pre
-                    class="overflow-x-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed"
+                    class="overflow-x-auto rounded bg-muted p-4 font-mono text-xs leading-relaxed text-foreground"
                 ><code>{{ samplePayload }}</code></pre>
-            </div>
-        </div>
+            </article>
+        </section>
     </div>
 </template>
