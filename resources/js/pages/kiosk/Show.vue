@@ -4,11 +4,14 @@ import {
     Check,
     Maximize2,
     Minimize2,
+    Moon,
     RefreshCw,
+    Sun,
     UserCheck,
     WifiOff,
 } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useAppearance } from '@/composables/useAppearance';
 import { useOfflineQueue } from '@/composables/useOfflineQueue';
 
 type Step = 'score' | 'attendant' | 'comment' | 'thanks';
@@ -48,6 +51,12 @@ const submitting = ref(false);
 const submitError = ref('');
 const savedOffline = ref(false);
 
+const { resolvedAppearance, updateAppearance } = useAppearance();
+
+function toggleTheme(): void {
+    updateAppearance(resolvedAppearance.value === 'dark' ? 'light' : 'dark');
+}
+
 const { isOnline, syncing, pendingCount, sendOrQueue, flush } = useOfflineQueue(
     props.collector.token,
 );
@@ -66,9 +75,33 @@ const shouldAskAttendant = computed(
     () =>
         props.collector.attendant_mode === 'ask' && props.attendants.length > 0,
 );
+const totalSteps = computed(() => (shouldAskAttendant.value ? 3 : 2));
+const currentStepNumber = computed(() => {
+    if (step.value === 'score') {
+        return 1;
+    }
+
+    if (step.value === 'attendant') {
+        return 2;
+    }
+
+    return totalSteps.value;
+});
 const storageKey = computed(
     () => `recomenda:kiosk:${props.collector.token}:attendant`,
 );
+
+function attendantInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) {
+        return '?';
+    }
+
+    const first = parts[0][0] ?? '';
+    const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '';
+
+    return `${first}${last}`.toUpperCase();
+}
 
 function clearTimers(): void {
     if (idleTimer !== null) {
@@ -197,14 +230,30 @@ function clearShiftAttendant(): void {
 
 function scoreToneClass(value: number): string {
     if (value <= 6) {
-        return 'hover:border-rose-500 hover:bg-rose-500/10 focus-visible:ring-rose-500';
+        return 'hover:border-[#BA1A1A] hover:bg-[#BA1A1A]/10 focus-visible:ring-2 focus-visible:ring-[#BA1A1A] dark:hover:border-[#FFB4AB] dark:hover:bg-[#FFB4AB]/10 dark:focus-visible:ring-[#FFB4AB]';
     }
 
     if (value <= 8) {
-        return 'hover:border-amber-500 hover:bg-amber-500/10 focus-visible:ring-amber-500';
+        return 'hover:border-[#9A4D00] hover:bg-[#9A4D00]/10 focus-visible:ring-2 focus-visible:ring-[#9A4D00] dark:hover:border-[#FFB77C] dark:hover:bg-[#FFB77C]/10 dark:focus-visible:ring-[#FFB77C]';
     }
 
-    return 'hover:border-emerald-500 hover:bg-emerald-500/10 focus-visible:ring-emerald-500';
+    return 'hover:border-[#006A61] hover:bg-[#006A61]/10 focus-visible:ring-2 focus-visible:ring-[#006A61] dark:hover:border-[#6BD8CB] dark:hover:bg-[#6BD8CB]/10 dark:focus-visible:ring-[#6BD8CB]';
+}
+
+function scoreBadgeClass(value: number | null): string {
+    if (value === null) {
+        return 'bg-muted text-muted-foreground';
+    }
+
+    if (value <= 6) {
+        return 'bg-[#BA1A1A]/12 text-[#BA1A1A] dark:bg-[#FFB4AB]/15 dark:text-[#FFB4AB]';
+    }
+
+    if (value <= 8) {
+        return 'bg-[#9A4D00]/12 text-[#9A4D00] dark:bg-[#FFB77C]/15 dark:text-[#FFB77C]';
+    }
+
+    return 'bg-[#006A61]/12 text-[#006A61] dark:bg-[#6BD8CB]/15 dark:text-[#6BD8CB]';
 }
 
 async function toggleFullscreen(): Promise<void> {
@@ -284,25 +333,32 @@ onUnmounted(() => {
         @keydown="scheduleIdleReset"
     >
         <div
-            class="h-1.5 w-full"
+            class="h-1 w-full"
             :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+            aria-hidden="true"
         />
 
         <header
-            class="flex flex-wrap items-center justify-between gap-2 px-6 py-4 text-sm text-muted-foreground"
+            class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-4"
         >
-            <div class="flex items-center gap-2">
-                <span class="font-medium text-foreground">{{
+            <div class="inline-flex items-center gap-2">
+                <span
+                    class="size-2.5 rounded-full"
+                    style="background-color: var(--brand-secondary)"
+                    aria-hidden="true"
+                />
+                <span class="text-sm font-semibold text-foreground">{{
                     collector.organization_name
                 }}</span>
-                <span>·</span>
-                <span>{{ collector.name }}</span>
+                <span class="text-xs text-muted-foreground"
+                    >· {{ collector.name }}</span
+                >
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <span
                     v-if="!isOnline"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300"
+                    class="inline-flex items-center gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"
                 >
                     <WifiOff class="size-3.5" />
                     Sem conexão
@@ -313,7 +369,7 @@ onUnmounted(() => {
                     type="button"
                     @click="flush"
                     :disabled="syncing || !isOnline"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground tabular-nums hover:bg-muted disabled:opacity-60"
+                    class="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-muted disabled:opacity-60"
                     title="Sincronizar avaliações pendentes"
                 >
                     <RefreshCw
@@ -328,7 +384,7 @@ onUnmounted(() => {
                     v-if="collector.attendant_mode === 'code' && shiftAttendant"
                     type="button"
                     @click="openShiftDialog"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    class="inline-flex items-center gap-1.5 rounded border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                     <UserCheck class="size-3.5" />
                     <span>
@@ -340,56 +396,78 @@ onUnmounted(() => {
 
                 <button
                     type="button"
-                    @click="toggleFullscreen"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    @click="toggleTheme"
+                    aria-label="Alternar tema claro e escuro"
+                    class="inline-flex items-center justify-center rounded border border-border bg-card p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                    <Minimize2 v-if="isFullscreen" class="size-3.5" />
-                    <Maximize2 v-else class="size-3.5" />
+                    <Sun v-if="resolvedAppearance === 'dark'" class="size-4" />
+                    <Moon v-else class="size-4" />
+                </button>
+
+                <button
+                    type="button"
+                    @click="toggleFullscreen"
+                    class="inline-flex items-center gap-1.5 rounded border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                    <Minimize2 v-if="isFullscreen" class="size-4" />
+                    <Maximize2 v-else class="size-4" />
                     {{ isFullscreen ? 'Sair da tela cheia' : 'Tela cheia' }}
                 </button>
             </div>
         </header>
 
-        <main class="flex flex-1 items-center justify-center px-6 py-8">
+        <main class="flex flex-1 items-center justify-center p-6">
             <section
                 v-if="isLocked"
-                class="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-xs sm:p-8"
+                class="flex w-full max-w-sm flex-col items-center gap-5 rounded-lg border border-border bg-card p-6 text-center sm:p-8"
             >
                 <div
-                    class="mx-auto flex size-12 items-center justify-center rounded-full text-white"
-                    :style="{ backgroundColor: 'var(--kiosk-accent)' }"
+                    class="flex size-12 items-center justify-center rounded-full"
+                    :style="{
+                        backgroundColor:
+                            'color-mix(in srgb, var(--kiosk-accent) 12%, transparent)',
+                        color: 'var(--kiosk-accent)',
+                    }"
+                    aria-hidden="true"
                 >
                     <UserCheck class="size-6" />
                 </div>
 
-                <h1 class="mt-4 text-xl font-semibold tracking-tight">
-                    Totem aguardando atendente
-                </h1>
-                <p class="mt-1.5 text-sm text-muted-foreground">
-                    Informe seu código curto para liberar as avaliações.
-                </p>
+                <div class="space-y-1">
+                    <h1
+                        class="font-display text-[22px] leading-7 font-semibold tracking-tight text-foreground"
+                    >
+                        Totem aguardando atendente
+                    </h1>
+                    <p class="text-[13px] text-pretty text-muted-foreground">
+                        Informe seu código curto para liberar as avaliações do
+                        turno.
+                    </p>
+                </div>
 
                 <form
                     @submit.prevent="linkShiftAttendant"
-                    class="mt-6 space-y-3"
+                    class="flex w-full flex-col gap-3"
                 >
                     <input
                         v-model="shiftCodeInput"
                         type="text"
-                        placeholder="Ex.: JUL"
+                        maxlength="12"
+                        placeholder="EX.: JUL"
+                        aria-label="Código curto do atendente"
                         autofocus
-                        class="h-11 w-full rounded-xl border border-border bg-background px-4 text-center font-mono text-base uppercase focus:ring-2 focus:ring-ring focus:outline-none"
+                        class="h-12 w-full rounded border border-border bg-muted px-3 text-center font-mono text-base tracking-widest text-foreground uppercase placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                     />
                     <p
                         v-if="shiftCodeError"
-                        class="text-xs font-medium text-rose-600"
+                        class="text-xs font-medium text-destructive"
                     >
                         {{ shiftCodeError }}
                     </p>
 
                     <button
                         type="submit"
-                        class="h-11 w-full rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                        class="inline-flex h-11 w-full items-center justify-center rounded px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                         :style="{ backgroundColor: 'var(--kiosk-accent)' }"
                     >
                         Iniciar turno
@@ -399,108 +477,156 @@ onUnmounted(() => {
 
             <section
                 v-else-if="step === 'score'"
-                class="w-full max-w-4xl text-center"
+                class="flex w-full max-w-3xl flex-col items-center gap-6 rounded-lg border border-border bg-card p-6 text-center sm:p-8"
             >
-                <h1 class="text-2xl font-semibold tracking-tight sm:text-4xl">
-                    {{ collector.question }}
-                </h1>
-
-                <div
-                    class="mt-10 grid grid-cols-6 gap-2.5 sm:grid-cols-11 sm:gap-3"
-                >
-                    <button
-                        v-for="value in scores"
-                        :key="value"
-                        type="button"
-                        @click="selectScore(value)"
-                        :class="[
-                            'flex aspect-square items-center justify-center rounded-xl border border-border bg-card text-xl font-semibold tabular-nums shadow-xs transition-all active:scale-95 sm:text-2xl',
-                            scoreToneClass(value),
-                        ]"
+                <header class="flex flex-col gap-1">
+                    <span
+                        class="text-xs font-medium tracking-wide uppercase"
+                        :style="{ color: 'var(--kiosk-accent)' }"
                     >
-                        {{ value }}
-                    </button>
-                </div>
+                        Etapa 1 de {{ totalSteps }}
+                    </span>
+                    <h1
+                        class="font-display text-2xl font-bold tracking-tight text-balance text-foreground sm:text-[28px] sm:leading-[34px]"
+                    >
+                        {{ collector.question }}
+                    </h1>
+                </header>
 
-                <div
-                    class="mt-3 flex justify-between text-xs font-medium text-muted-foreground sm:text-sm"
-                >
-                    <span>0 — Nada provável</span>
-                    <span>10 — Muito provável</span>
+                <div class="flex w-full flex-col gap-3">
+                    <div class="grid grid-cols-6 gap-2 sm:grid-cols-11">
+                        <button
+                            v-for="value in scores"
+                            :key="value"
+                            type="button"
+                            @click="selectScore(value)"
+                            :class="[
+                                'flex h-14 items-center justify-center rounded-md border border-border bg-muted font-display text-base font-semibold text-foreground tabular-nums transition-all duration-150 focus:outline-none active:scale-95',
+                                scoreToneClass(value),
+                            ]"
+                        >
+                            {{ value }}
+                        </button>
+                    </div>
+
+                    <div
+                        class="flex items-center justify-between text-xs font-medium text-muted-foreground"
+                    >
+                        <span>0 — Nada provável</span>
+                        <span>10 — Muito provável</span>
+                    </div>
                 </div>
             </section>
 
             <section
                 v-else-if="step === 'attendant'"
-                class="w-full max-w-2xl text-center"
+                class="flex w-full max-w-2xl flex-col items-center gap-6 rounded-lg border border-border bg-card p-6 text-center sm:p-8"
             >
-                <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
-                    Quem te atendeu?
-                </h1>
+                <header class="flex flex-col gap-1">
+                    <span
+                        class="text-xs font-medium tracking-wide uppercase"
+                        :style="{ color: 'var(--kiosk-accent)' }"
+                    >
+                        Etapa 2 de {{ totalSteps }}
+                    </span>
+                    <h1
+                        class="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px] sm:leading-[34px]"
+                    >
+                        Quem te atendeu?
+                    </h1>
+                </header>
 
-                <div class="mt-8 grid gap-3 sm:grid-cols-2">
+                <div
+                    class="grid w-full grid-cols-1 gap-3 text-left sm:grid-cols-2"
+                >
                     <button
                         v-for="attendant in attendants"
                         :key="attendant.id"
                         type="button"
                         @click="selectAttendant(attendant.id)"
-                        class="flex items-center justify-between rounded-xl border border-border bg-card px-5 py-4 text-left transition-colors hover:border-foreground/40 hover:bg-muted/50 active:scale-[0.99]"
+                        class="flex items-center justify-between gap-3 rounded-md border border-border bg-muted p-4 transition-colors duration-150 hover:border-primary active:scale-[0.99]"
                     >
-                        <span class="text-base font-medium">{{
-                            attendant.name
-                        }}</span>
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            <span
+                                class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary"
+                            >
+                                {{ attendantInitials(attendant.name) }}
+                            </span>
+                            <span
+                                class="truncate font-display text-base font-semibold text-foreground"
+                            >
+                                {{ attendant.name }}
+                            </span>
+                        </div>
                         <span
                             v-if="attendant.code"
-                            class="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground"
+                            class="shrink-0 rounded border border-border/60 bg-card px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground"
                         >
                             {{ attendant.code }}
                         </span>
                     </button>
                 </div>
 
-                <div class="mt-6 flex items-center justify-center gap-3">
+                <div class="flex items-center justify-center gap-3 pt-1">
                     <button
                         type="button"
                         @click="goBack"
-                        class="rounded-xl border border-border px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                        class="rounded border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
                     >
                         Voltar
                     </button>
                     <button
                         type="button"
                         @click="selectAttendant(null)"
-                        class="rounded-xl border border-border bg-muted/40 px-5 py-3 text-sm font-medium hover:bg-muted"
+                        class="rounded bg-muted px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
                     >
                         Prefiro não informar
                     </button>
                 </div>
             </section>
 
-            <section v-else-if="step === 'comment'" class="w-full max-w-xl">
-                <h1
-                    class="text-center text-2xl font-semibold tracking-tight sm:text-3xl"
-                >
-                    Quer deixar algum comentário?
-                </h1>
-                <p class="mt-2 text-center text-sm text-muted-foreground">
-                    Opcional · Nota selecionada:
-                    <span class="font-semibold text-foreground tabular-nums">{{
-                        selectedScore
-                    }}</span>
-                </p>
+            <section
+                v-else-if="step === 'comment'"
+                class="flex w-full max-w-xl flex-col gap-5 rounded-lg border border-border bg-card p-6 sm:p-8"
+            >
+                <header class="flex flex-col items-center gap-2 text-center">
+                    <span
+                        class="text-xs font-medium tracking-wide uppercase"
+                        :style="{ color: 'var(--kiosk-accent)' }"
+                    >
+                        Etapa {{ currentStepNumber }} de {{ totalSteps }}
+                    </span>
+                    <h1
+                        class="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px] sm:leading-[34px]"
+                    >
+                        Quer deixar algum comentário?
+                    </h1>
+                    <div
+                        :class="[
+                            'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium',
+                            scoreBadgeClass(selectedScore),
+                        ]"
+                    >
+                        <span>Opcional · Nota selecionada:</span>
+                        <span class="font-mono font-semibold tabular-nums">{{
+                            selectedScore
+                        }}</span>
+                    </div>
+                </header>
 
-                <form @submit.prevent="submit" class="mt-6 space-y-4">
+                <form @submit.prevent="submit" class="flex flex-col gap-4">
                     <textarea
                         v-model="comment"
                         rows="4"
                         maxlength="1000"
+                        aria-label="Comentário opcional"
                         placeholder="Conte rapidamente como foi sua experiência..."
-                        class="w-full rounded-xl border border-border bg-card p-4 text-base text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                        class="w-full rounded border border-border bg-muted p-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                     />
 
                     <p
                         v-if="submitError"
-                        class="text-sm font-medium text-rose-600"
+                        class="text-sm font-medium text-destructive"
                     >
                         {{ submitError }}
                     </p>
@@ -509,7 +635,7 @@ onUnmounted(() => {
                         <button
                             type="button"
                             @click="goBack"
-                            class="rounded-xl border border-border px-5 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                            class="rounded border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
                         >
                             Voltar
                         </button>
@@ -517,7 +643,7 @@ onUnmounted(() => {
                         <button
                             type="submit"
                             :disabled="submitting"
-                            class="rounded-xl px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                            class="inline-flex items-center justify-center rounded px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                             :style="{ backgroundColor: 'var(--kiosk-accent)' }"
                         >
                             {{
@@ -528,16 +654,19 @@ onUnmounted(() => {
                 </form>
             </section>
 
-            <section v-else class="w-full max-w-md text-center">
+            <section
+                v-else
+                class="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center"
+            >
                 <div
-                    class="mx-auto flex size-16 items-center justify-center rounded-full text-white"
+                    class="mx-auto flex size-14 items-center justify-center rounded-full text-white"
                     :style="{ backgroundColor: 'var(--kiosk-accent)' }"
                 >
-                    <Check class="size-8" />
+                    <Check class="size-7" />
                 </div>
 
                 <h1
-                    class="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl"
+                    class="mt-5 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px] sm:leading-[34px]"
                 >
                     Obrigado pela sua avaliação!
                 </h1>
@@ -552,12 +681,22 @@ onUnmounted(() => {
                 <button
                     type="button"
                     @click="resetSurvey"
-                    class="mt-8 rounded-xl border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted"
+                    class="mt-6 rounded border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
                 >
                     Nova avaliação
                 </button>
             </section>
         </main>
+
+        <footer
+            class="w-full py-4 text-center text-xs font-medium text-muted-foreground"
+        >
+            {{
+                !isLocked && step === 'score'
+                    ? 'Toque em uma nota para continuar'
+                    : 'Recomenda • Modo Totem'
+            }}
+        </footer>
 
         <div
             v-if="shiftDialogOpen"
@@ -565,9 +704,11 @@ onUnmounted(() => {
             @click.self="shiftDialogOpen = false"
         >
             <div
-                class="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg"
+                class="w-full max-w-sm rounded-lg border border-border bg-card p-6 shadow-lg"
             >
-                <h2 class="text-base font-semibold">
+                <h2
+                    class="font-display text-base font-semibold text-foreground"
+                >
                     Vincular atendente ao totem
                 </h2>
                 <p class="mt-1 text-xs text-muted-foreground">
@@ -582,13 +723,14 @@ onUnmounted(() => {
                     <input
                         v-model="shiftCodeInput"
                         type="text"
-                        placeholder="Ex.: JUL"
+                        maxlength="12"
+                        placeholder="EX.: JUL"
                         autofocus
-                        class="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm uppercase focus:ring-2 focus:ring-ring focus:outline-none"
+                        class="h-10 w-full rounded border border-border bg-muted px-3 font-mono text-sm tracking-widest text-foreground uppercase placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                     />
                     <p
                         v-if="shiftCodeError"
-                        class="text-xs font-medium text-rose-600"
+                        class="text-xs font-medium text-destructive"
                     >
                         {{ shiftCodeError }}
                     </p>
@@ -608,13 +750,13 @@ onUnmounted(() => {
                             <button
                                 type="button"
                                 @click="shiftDialogOpen = false"
-                                class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                                class="rounded border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
                             >
                                 Cancelar
                             </button>
                             <button
                                 type="submit"
-                                class="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                                class="rounded px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
                                 :style="{
                                     backgroundColor: 'var(--kiosk-accent)',
                                 }"
