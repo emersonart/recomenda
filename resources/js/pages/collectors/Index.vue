@@ -224,10 +224,12 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
 <template>
     <Head title="Coletores" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
+    >
         <div class="flex items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Coletores</h1>
+                <h1 class="text-2xl font-bold tracking-tight">Coletores</h1>
                 <p class="text-sm text-muted-foreground">
                     Pontos de coleta em totem, link/QR Code ou widget no site.
                 </p>
@@ -241,7 +243,7 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
 
         <div
             v-if="collectors.length > 0"
-            class="overflow-hidden rounded-xl border border-border bg-card"
+            class="overflow-hidden rounded-lg border border-border bg-card"
         >
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -263,7 +265,11 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
-                        <tr v-for="collector in collectors" :key="collector.id">
+                        <tr
+                            v-for="collector in collectors"
+                            :key="collector.id"
+                            class="transition-colors hover:bg-muted/30"
+                        >
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2.5">
                                     <span
@@ -294,10 +300,10 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                             </td>
                             <td class="px-4 py-3">
                                 <span
-                                    class="inline-flex rounded-md px-2 py-0.5 text-xs font-medium"
+                                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
                                     :class="
                                         collector.active
-                                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                            ? 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
                                             : 'bg-muted text-muted-foreground'
                                     "
                                 >

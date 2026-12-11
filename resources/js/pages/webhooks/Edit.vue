@@ -84,9 +84,11 @@ const samplePayload = JSON.stringify(
 <template>
     <Head title="Webhooks" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
+    >
         <div>
-            <h1 class="text-xl font-semibold tracking-tight">Webhooks</h1>
+            <h1 class="text-2xl font-bold tracking-tight">Webhooks</h1>
             <p class="text-sm text-muted-foreground">
                 Receba uma notificação HTTP sempre que entrar uma avaliação de
                 detrator (nota de 0 a 6).
@@ -96,7 +98,7 @@ const samplePayload = JSON.stringify(
         <div class="grid gap-6 lg:grid-cols-2">
             <form
                 @submit.prevent="submit"
-                class="space-y-5 rounded-xl border border-border bg-card p-6"
+                class="space-y-5 rounded-lg border border-border bg-card p-6"
             >
                 <div class="grid gap-2">
                     <Label for="webhook-url">URL do webhook</Label>
@@ -159,15 +161,21 @@ const samplePayload = JSON.stringify(
                 </div>
             </form>
 
-            <div class="space-y-3 rounded-xl border border-border bg-card p-6">
+            <div class="space-y-3 rounded-lg border border-border bg-card p-6">
                 <h2 class="text-sm font-semibold">Formato da requisição</h2>
                 <p class="text-xs text-muted-foreground">
-                    Enviado via <code class="font-mono">POST</code> com
-                    <code class="font-mono"
+                    Enviado via
+                    <code class="rounded bg-muted px-1.5 py-0.5 font-mono"
+                        >POST</code
+                    >
+                    com
+                    <code class="rounded bg-muted px-1.5 py-0.5 font-mono"
                         >X-Recomenda-Event: response.detractor</code
                     >. Se um segredo estiver configurado, o cabeçalho
-                    <code class="font-mono">X-Recomenda-Signature</code> traz o
-                    HMAC-SHA256 em hexadecimal do corpo JSON.
+                    <code class="rounded bg-muted px-1.5 py-0.5 font-mono"
+                        >X-Recomenda-Signature</code
+                    >
+                    traz o HMAC-SHA256 em hexadecimal do corpo JSON.
                 </p>
 
                 <pre

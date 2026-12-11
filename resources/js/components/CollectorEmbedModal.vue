@@ -152,7 +152,10 @@ async function copySnippet(): Promise<void> {
 
             <DialogFooter>
                 <Button @click="copySnippet">
-                    <Check v-if="copied" class="size-4 text-emerald-600" />
+                    <Check
+                        v-if="copied"
+                        class="size-4 text-[#006A61] dark:text-[#6BD8CB]"
+                    />
                     <Copy v-else class="size-4" />
                     {{ copied ? 'Código copiado' : 'Copiar código' }}
                 </Button>

@@ -157,7 +157,7 @@ function downloadSvg(): void {
                 </div>
 
                 <div
-                    class="flex justify-center rounded-xl border border-border bg-white p-4"
+                    class="flex justify-center rounded-lg border border-border bg-white p-4"
                 >
                     <img
                         v-if="svgDataUrl"
@@ -176,7 +176,10 @@ function downloadSvg(): void {
 
             <DialogFooter class="gap-2 sm:justify-between">
                 <Button variant="outline" @click="copyLink">
-                    <Check v-if="copied" class="size-4 text-emerald-600" />
+                    <Check
+                        v-if="copied"
+                        class="size-4 text-[#006A61] dark:text-[#6BD8CB]"
+                    />
                     <Copy v-else class="size-4" />
                     {{ copied ? 'Copiado' : 'Copiar link' }}
                 </Button>

@@ -99,10 +99,12 @@ function submit(): void {
 <template>
     <Head title="Atendentes" />
 
-    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div
+        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
+    >
         <div class="flex items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Atendentes</h1>
+                <h1 class="text-2xl font-bold tracking-tight">Atendentes</h1>
                 <p class="text-sm text-muted-foreground">
                     Cadastre atendentes e códigos curtos para vincular
                     avaliações no totem.
@@ -117,7 +119,7 @@ function submit(): void {
 
         <div
             v-if="attendants.length > 0"
-            class="overflow-hidden rounded-xl border border-border bg-card"
+            class="overflow-hidden rounded-lg border border-border bg-card"
         >
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -135,22 +137,30 @@ function submit(): void {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
-                        <tr v-for="attendant in attendants" :key="attendant.id">
+                        <tr
+                            v-for="attendant in attendants"
+                            :key="attendant.id"
+                            class="transition-colors hover:bg-muted/30"
+                        >
                             <td class="px-4 py-3 font-medium">
                                 {{ attendant.name }}
                             </td>
-                            <td class="px-4 py-3 font-mono text-xs">
-                                {{ attendant.code }}
+                            <td class="px-4 py-3">
+                                <span
+                                    class="inline-flex rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
+                                >
+                                    {{ attendant.code }}
+                                </span>
                             </td>
                             <td class="px-4 py-3 text-muted-foreground">
                                 {{ attendant.email }}
                             </td>
                             <td class="px-4 py-3">
                                 <span
-                                    class="inline-flex rounded-md px-2 py-0.5 text-xs font-medium"
+                                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
                                     :class="
                                         attendant.active
-                                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                            ? 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
                                             : 'bg-muted text-muted-foreground'
                                     "
                                 >
