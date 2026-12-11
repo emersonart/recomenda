@@ -1,0 +1,16 @@
+{
+    "name": "Recomenda",
+    "short_name": "Recomenda",
+    "description": "Pesquisa de NPS self-hosted.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#18181b",
+    "icons": [
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        }
+    ]
+}

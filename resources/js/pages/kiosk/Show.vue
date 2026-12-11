@@ -251,6 +251,12 @@ onMounted(() => {
         }
     }
 
+    if ('serviceWorker' in navigator) {
+        void navigator.serviceWorker.register('/sw.js').catch(() => {
+            // Ignora falha de registro em ambientes sem HTTPS ou SW desabilitado.
+        });
+    }
+
     document.addEventListener('fullscreenchange', syncFullscreenState);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     void acquireWakeLock();
