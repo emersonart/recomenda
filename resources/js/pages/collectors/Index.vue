@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Check, Copy, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import { Check, Copy, Pencil, Plus, QrCode, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
+import CollectorQrModal from '@/components/CollectorQrModal.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -64,6 +65,8 @@ defineOptions({
 const dialogOpen = ref(false);
 const editingCollector = ref<CollectorItem | null>(null);
 const copiedId = ref<number | null>(null);
+const qrModalOpen = ref(false);
+const qrCollector = ref<CollectorItem | null>(null);
 
 const form = useForm<{
     name: string;
@@ -167,6 +170,11 @@ function regenerateToken(collector: CollectorItem): void {
             preserveScroll: true,
         },
     );
+}
+
+function openQrModal(collector: CollectorItem): void {
+    qrCollector.value = collector;
+    qrModalOpen.value = true;
 }
 
 async function copyUrl(collector: CollectorItem): Promise<void> {
@@ -276,10 +284,21 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-1.5">
                                     <Button
+                                        v-if="collector.type === 'link'"
+                                        variant="outline"
+                                        size="sm"
+                                        @click="openQrModal(collector)"
+                                        title="Gerar QR Code"
+                                    >
+                                        <QrCode class="size-3.5" />
+                                        QR Code
+                                    </Button>
+
+                                    <Button
                                         variant="outline"
                                         size="sm"
                                         @click="copyUrl(collector)"
-                                        title="Copiar link do totem"
+                                        title="Copiar link"
                                     >
                                         <Check
                                             v-if="copiedId === collector.id"
@@ -472,5 +491,11 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
                 </form>
             </DialogContent>
         </Dialog>
+
+        <CollectorQrModal
+            v-model:open="qrModalOpen"
+            :collector="qrCollector"
+            :attendants="attendants"
+        />
     </div>
 </template>
