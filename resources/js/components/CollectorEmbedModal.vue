@@ -94,28 +94,29 @@ async function copySnippet(): Promise<void> {
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="sm:max-w-lg">
+        <DialogContent class="rounded-md sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle
+                <DialogTitle class="font-display text-[22px] leading-7"
                     >Instalar widget — {{ collector?.name }}</DialogTitle
                 >
-                <DialogDescription>
+                <DialogDescription class="text-[13px]">
                     Cole este script antes de fechar a tag
-                    <code class="font-mono">&lt;/body&gt;</code> no seu site.
+                    <code class="font-mono text-xs">&lt;/body&gt;</code> no seu
+                    site.
                 </DialogDescription>
             </DialogHeader>
 
             <div class="space-y-4">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div v-if="attendants.length > 0" class="grid gap-2">
-                        <Label for="embed-attendant"
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div v-if="attendants.length > 0" class="grid gap-1.5">
+                        <Label for="embed-attendant" class="text-xs"
                             >Atendente (opcional)</Label
                         >
                         <select
                             id="embed-attendant"
                             :value="selectedCode"
                             @change="handleAttendantChange"
-                            class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                         >
                             <option value="">Sem atendente fixo</option>
                             <option
@@ -131,13 +132,15 @@ async function copySnippet(): Promise<void> {
                         </select>
                     </div>
 
-                    <div class="grid gap-2">
-                        <Label for="embed-position">Posição do botão</Label>
+                    <div class="grid gap-1.5">
+                        <Label for="embed-position" class="text-xs"
+                            >Posição do botão</Label
+                        >
                         <select
                             id="embed-position"
                             :value="position"
                             @change="handlePositionChange"
-                            class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                         >
                             <option value="right">Inferior direito</option>
                             <option value="left">Inferior esquerdo</option>
@@ -146,12 +149,20 @@ async function copySnippet(): Promise<void> {
                 </div>
 
                 <pre
-                    class="overflow-x-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
+                    class="overflow-x-auto rounded border border-border/60 bg-muted p-4 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-foreground"
                 ><code>{{ snippet }}</code></pre>
             </div>
 
-            <DialogFooter>
-                <Button @click="copySnippet">
+            <DialogFooter class="gap-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="rounded font-semibold"
+                    @click="emit('update:open', false)"
+                >
+                    Fechar
+                </Button>
+                <Button class="rounded font-semibold" @click="copySnippet">
                     <Check
                         v-if="copied"
                         class="size-4 text-[#006A61] dark:text-[#6BD8CB]"

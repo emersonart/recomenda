@@ -4,10 +4,12 @@ import {
     Check,
     Code2,
     Copy,
-    Pencil,
     Plus,
     QrCode,
     RefreshCw,
+    SlidersHorizontal,
+    Tablet,
+    Terminal,
 } from '@lucide/vue';
 import { ref } from 'vue';
 import CollectorEmbedModal from '@/components/CollectorEmbedModal.vue';
@@ -114,7 +116,7 @@ const modeOptions: Array<{ value: AttendantMode; label: string }> = [
 function attendantModeLabel(collector: CollectorItem): string {
     switch (collector.attendant_mode) {
         case 'none':
-            return 'Não pedir';
+            return 'Não pedir atendente';
         case 'ask':
             return 'Perguntar no totem';
         case 'code':
@@ -200,7 +202,7 @@ function typeLabel(type: CollectorType): string {
         case 'link':
             return 'Link / QR Code';
         case 'widget':
-            return 'Widget';
+            return 'Widget JS';
         default:
             return 'Totem';
     }
@@ -224,169 +226,175 @@ async function copyUrl(collector: CollectorItem): Promise<void> {
 <template>
     <Head title="Coletores" />
 
-    <div
-        class="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-6"
-    >
-        <div class="flex items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight">Coletores</h1>
-                <p class="text-sm text-muted-foreground">
-                    Pontos de coleta em totem, link/QR Code ou widget no site.
+    <div class="flex flex-col gap-6">
+        <section
+            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+            <div class="flex flex-col gap-1">
+                <h1
+                    class="font-display text-[22px] leading-7 font-bold tracking-tight text-foreground md:text-[28px] md:leading-[34px]"
+                >
+                    Coletores
+                </h1>
+                <p class="text-[13px] text-muted-foreground">
+                    Pontos de coleta em totem, link/QR Code ou widget embutido
+                    no site.
                 </p>
             </div>
 
-            <Button @click="openCreate">
+            <Button @click="openCreate" class="w-fit rounded font-semibold">
                 <Plus class="size-4" />
                 Novo coletor
             </Button>
-        </div>
+        </section>
 
-        <div
+        <section
             v-if="collectors.length > 0"
-            class="overflow-hidden rounded-lg border border-border bg-card"
+            class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2"
         >
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr
-                            class="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground"
-                        >
-                            <th class="px-4 py-3 font-medium">Coletor</th>
-                            <th class="px-4 py-3 font-medium">Tipo</th>
-                            <th class="px-4 py-3 font-medium">Pergunta</th>
-                            <th class="px-4 py-3 font-medium">Atendente</th>
-                            <th class="px-4 py-3 font-medium">Status</th>
-                            <th class="px-4 py-3 text-right font-medium">
-                                Respostas
-                            </th>
-                            <th class="px-4 py-3 text-right font-medium">
-                                Ações
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border/60">
-                        <tr
-                            v-for="collector in collectors"
-                            :key="collector.id"
-                            class="transition-colors hover:bg-muted/30"
-                        >
-                            <td class="px-4 py-3">
-                                <div class="flex items-center gap-2.5">
-                                    <span
-                                        class="size-3 shrink-0 rounded-full border border-border"
-                                        :style="{
-                                            backgroundColor: collector.color,
-                                        }"
-                                    />
-                                    <span class="font-medium">{{
-                                        collector.name
-                                    }}</span>
-                                </div>
-                            </td>
-                            <td class="px-4 py-3">
-                                <span
-                                    class="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
-                                >
-                                    {{ typeLabel(collector.type) }}
-                                </span>
-                            </td>
-                            <td
-                                class="max-w-sm px-4 py-3 text-muted-foreground"
+            <article
+                v-for="collector in collectors"
+                :key="collector.id"
+                class="flex h-full flex-col justify-between gap-4 rounded-md border border-border bg-card p-5"
+            >
+                <div class="flex flex-col gap-3">
+                    <header class="flex items-start justify-between gap-2">
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            <span
+                                :class="[
+                                    'inline-flex size-9 shrink-0 items-center justify-center rounded',
+                                    collector.type === 'link'
+                                        ? 'bg-[#86F2E4]/60 text-[#006A61] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
+                                        : 'bg-primary/10 text-primary dark:bg-primary/15',
+                                ]"
+                                aria-hidden="true"
                             >
-                                <p class="truncate">{{ collector.question }}</p>
-                            </td>
-                            <td class="px-4 py-3 text-muted-foreground">
-                                {{ attendantModeLabel(collector) }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <span
-                                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                    :class="
-                                        collector.active
-                                            ? 'bg-[#86F2E4]/60 text-[#006F66] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
-                                            : 'bg-muted text-muted-foreground'
-                                    "
+                                <QrCode
+                                    v-if="collector.type === 'link'"
+                                    class="size-4"
+                                />
+                                <Code2
+                                    v-else-if="collector.type === 'widget'"
+                                    class="size-4"
+                                />
+                                <Tablet v-else class="size-4" />
+                            </span>
+                            <div class="min-w-0">
+                                <h2
+                                    class="truncate font-display text-base font-semibold text-foreground"
                                 >
-                                    {{ collector.active ? 'Ativo' : 'Inativo' }}
+                                    {{ collector.name }}
+                                </h2>
+                                <span
+                                    class="block truncate text-xs font-medium text-muted-foreground"
+                                >
+                                    {{ typeLabel(collector.type) }} ·
+                                    {{ attendantModeLabel(collector) }}
                                 </span>
-                            </td>
-                            <td
-                                class="px-4 py-3 text-right text-muted-foreground tabular-nums"
-                            >
-                                {{ collector.responses_count }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <div class="flex justify-end gap-1.5">
-                                    <Button
-                                        v-if="collector.type === 'widget'"
-                                        variant="outline"
-                                        size="sm"
-                                        @click="openEmbedModal(collector)"
-                                        title="Instalar widget no site"
-                                    >
-                                        <Code2 class="size-3.5" />
-                                        Instalar
-                                    </Button>
+                            </div>
+                        </div>
 
-                                    <Button
-                                        v-if="collector.type === 'link'"
-                                        variant="outline"
-                                        size="sm"
-                                        @click="openQrModal(collector)"
-                                        title="Gerar QR Code"
-                                    >
-                                        <QrCode class="size-3.5" />
-                                        QR Code
-                                    </Button>
+                        <span
+                            class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                            :class="
+                                collector.active
+                                    ? 'bg-[#86F2E4]/60 text-[#006A61] dark:bg-[#29A195]/25 dark:text-[#6BD8CB]'
+                                    : 'bg-muted text-muted-foreground'
+                            "
+                        >
+                            {{ collector.active ? 'Ativo' : 'Inativo' }}
+                        </span>
+                    </header>
 
-                                    <Button
-                                        v-if="collector.public_url"
-                                        variant="outline"
-                                        size="sm"
-                                        @click="copyUrl(collector)"
-                                        title="Copiar link"
-                                    >
-                                        <Check
-                                            v-if="copiedId === collector.id"
-                                            class="size-3.5 text-emerald-600"
-                                        />
-                                        <Copy v-else class="size-3.5" />
-                                        {{
-                                            copiedId === collector.id
-                                                ? 'Copiado'
-                                                : 'Copiar link'
-                                        }}
-                                    </Button>
+                    <p class="text-sm text-muted-foreground">
+                        “{{ collector.question }}”
+                    </p>
+                </div>
 
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        @click="regenerateToken(collector)"
-                                        title="Gerar novo token"
-                                    >
-                                        <RefreshCw class="size-3.5" />
-                                        Novo token
-                                    </Button>
+                <footer
+                    class="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3"
+                >
+                    <span
+                        class="text-[13px] text-muted-foreground tabular-nums"
+                    >
+                        {{ collector.responses_count }}
+                        {{
+                            collector.responses_count === 1
+                                ? 'resposta'
+                                : 'respostas'
+                        }}
+                    </span>
 
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        @click="openEdit(collector)"
-                                    >
-                                        <Pencil class="size-3.5" />
-                                        Editar
-                                    </Button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            v-if="collector.type === 'widget'"
+                            type="button"
+                            @click="openEmbedModal(collector)"
+                            class="inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            <Terminal class="size-3.5" aria-hidden="true" />
+                            Instalar
+                        </button>
+
+                        <button
+                            v-if="collector.type === 'link'"
+                            type="button"
+                            @click="openQrModal(collector)"
+                            class="inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            <QrCode class="size-3.5" aria-hidden="true" />
+                            QR Code
+                        </button>
+
+                        <button
+                            v-if="collector.public_url"
+                            type="button"
+                            @click="copyUrl(collector)"
+                            class="inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            <Check
+                                v-if="copiedId === collector.id"
+                                class="size-3.5 text-[#006A61] dark:text-[#6BD8CB]"
+                                aria-hidden="true"
+                            />
+                            <Copy v-else class="size-3.5" aria-hidden="true" />
+                            {{
+                                copiedId === collector.id
+                                    ? 'Copiado'
+                                    : 'Copiar link'
+                            }}
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="regenerateToken(collector)"
+                            title="Gerar novo token"
+                            :aria-label="`Gerar novo token de ${collector.name}`"
+                            class="inline-flex items-center justify-center rounded border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                            <RefreshCw class="size-3.5" aria-hidden="true" />
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="openEdit(collector)"
+                            title="Editar coletor"
+                            :aria-label="`Editar coletor ${collector.name}`"
+                            class="inline-flex items-center justify-center rounded border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                            <SlidersHorizontal
+                                class="size-3.5"
+                                aria-hidden="true"
+                            />
+                        </button>
+                    </div>
+                </footer>
+            </article>
+        </section>
 
         <div
             v-else
-            class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground"
+            class="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground"
         >
             Nenhum coletor cadastrado ainda. Crie o primeiro para abrir no
             tablet do balcão.

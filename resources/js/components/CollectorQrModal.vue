@@ -127,24 +127,29 @@ function downloadSvg(): void {
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="sm:max-w-md">
+        <DialogContent class="rounded-md sm:max-w-md">
             <DialogHeader>
-                <DialogTitle>QR Code — {{ collector?.name }}</DialogTitle>
-                <DialogDescription>
-                    Compartilhe o link ou baixe o SVG para impressão.
+                <DialogTitle class="font-display text-[22px] leading-7"
+                    >QR Code — {{ collector?.name }}</DialogTitle
+                >
+                <DialogDescription class="text-[13px]">
+                    Compartilhe o link direto ou baixe o SVG para impressão em
+                    balcão.
                 </DialogDescription>
             </DialogHeader>
 
             <div class="space-y-4">
-                <div v-if="attendants.length > 0" class="grid gap-2">
-                    <Label for="qr-attendant">Vincular atendente ao link</Label>
+                <div v-if="attendants.length > 0" class="grid gap-1.5">
+                    <Label for="qr-attendant" class="text-xs"
+                        >Vincular atendente ao link</Label
+                    >
                     <select
                         id="qr-attendant"
                         :value="selectedCode"
                         @change="handleAttendantChange"
-                        class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                        class="h-9 w-full rounded border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                     >
-                        <option value="">Sem atendente no link</option>
+                        <option value="">Sem atendente vinculado</option>
                         <option
                             v-for="attendant in attendants"
                             :key="attendant.id"
@@ -157,25 +162,29 @@ function downloadSvg(): void {
                 </div>
 
                 <div
-                    class="flex justify-center rounded-lg border border-border bg-white p-4"
+                    class="flex justify-center rounded-md border border-border bg-white p-5"
                 >
                     <img
                         v-if="svgDataUrl"
                         :src="svgDataUrl"
                         :alt="`QR Code de ${collector?.name ?? 'coletor'}`"
-                        class="size-56"
+                        class="size-48"
                     />
                 </div>
 
                 <p
-                    class="rounded-md bg-muted px-3 py-2 font-mono text-xs break-all text-muted-foreground"
+                    class="rounded border border-border/60 bg-muted px-3 py-2 font-mono text-xs break-all text-muted-foreground"
                 >
                     {{ targetUrl }}
                 </p>
             </div>
 
             <DialogFooter class="gap-2 sm:justify-between">
-                <Button variant="outline" @click="copyLink">
+                <Button
+                    variant="outline"
+                    class="flex-1 rounded font-semibold"
+                    @click="copyLink"
+                >
                     <Check
                         v-if="copied"
                         class="size-4 text-[#006A61] dark:text-[#6BD8CB]"
@@ -184,7 +193,10 @@ function downloadSvg(): void {
                     {{ copied ? 'Copiado' : 'Copiar link' }}
                 </Button>
 
-                <Button @click="downloadSvg">
+                <Button
+                    class="flex-1 rounded font-semibold"
+                    @click="downloadSvg"
+                >
                     <Download class="size-4" />
                     Baixar SVG
                 </Button>
