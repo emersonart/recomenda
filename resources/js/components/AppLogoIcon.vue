@@ -17,15 +17,21 @@ defineProps<Props>();
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
         :class="className"
         v-bind="$attrs"
     >
-        <rect x="3" y="4" width="18" height="14" rx="4" />
-        <path d="M8 18v3l4-3" />
-        <path d="m8.5 11 2.2 2.2 4.8-4.8" />
+        <path
+            d="M5 13.5L9.5 18L19 7.5"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        />
+        <circle
+            cx="18.5"
+            cy="17.5"
+            r="2.5"
+            style="fill: var(--brand-secondary)"
+        />
     </svg>
 </template>
